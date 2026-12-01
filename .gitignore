@@ -1,0 +1,15 @@
+target/
+dist/
+*.exe
+src/gen/schemas/
+.build-parts/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+.env
+.env.*
+*.log

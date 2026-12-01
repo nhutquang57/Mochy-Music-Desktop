@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mochy Music 1.0.0</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/mochy851.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <div id="mochy-launch-splash" class="mochy-launch-splash" aria-hidden="true">
+    <div class="launch-ambient"></div>
+    <div class="launch-center" id="launch-center">
+      <div class="launch-ripple r1"></div>
+      <div class="launch-ripple r2"></div>
+      <div class="launch-mark-wrap" id="launch-mark-wrap">
+        <img class="launch-mascot" src="mochy-mascot.webp" alt="" />
+        <svg class="launch-logo-svg" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M58 64C58 45.6 78.2 34.4 93.8 44.1L201.4 111.1C216.1 120.2 216.1 141.8 201.4 150.9L93.8 217.9C78.2 227.6 58 216.4 58 198V64Z" stroke="currentColor" stroke-width="18" stroke-linejoin="round"/>
+          <path d="M98 156C106 135 123 121 144 121H158M140 103L158 121L140 139" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="launch-wordmark" id="launch-wordmark">
+        <strong>Mochy</strong>
+        <div class="launch-progress"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="app-root sidebar-minimized">
+    <div id="window-drag-bar" data-tauri-drag-region></div>
+
+    <div id="win-linux-controls" class="win-linux-controls hidden">
+      <button id="win-min" title="Minimize"><svg viewBox="0 0 16 16" width="15" height="15"><line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button id="win-max" title="Maximize"><svg viewBox="0 0 16 16" width="15" height="15"><rect x="3.5" y="3.5" width="9" height="9" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+      <button id="win-close" class="close" title="Close"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div id="corner-nav" class="corner-nav">
+      <button id="corner-home-btn" class="corner-logo-btn" title="Home (Ctrl+1)"></button>
+      <button id="sidebar-toggle-btn" class="corner-toggle-btn" title="Show sidebar (Ctrl+Alt+B)"></button>
+    </div>
+
+    <div id="shell-split" class="shell-split">
+      <aside id="sidebar" class="sidebar"></aside>
+
+      <main id="main-area" class="main-area">
+        <div id="top-overlay" class="top-overlay">
+          <div id="top-player-bar" class="top-player-bar"></div>
+        </div>
+
+        <div id="page-stack" class="page-stack">
+          <div id="tab-home" class="tab-page active"></div>
+          <div id="tab-library" class="tab-page"></div>
+          <div id="tab-search" class="tab-page"></div>
+          <div id="route-container" class="route-container hidden"></div>
+          <button id="back-button" class="back-button glass-pill hidden" title="Back (Ctrl+[)"></button>
+        </div>
+
+        <div id="mixit-live-banner" class="mixit-live-banner glass-pill hidden"></div>
+
+        <div id="info-toast" class="info-toast glass-pill hidden">
+          <span class="toast-dot"></span>
+          <span id="info-toast-text"></span>
+        </div>
+
+        <div id="error-toast" class="error-toast glass-pill hidden">
+          <span class="toast-warn">!</span>
+          <span id="error-toast-text"></span>
+          <button id="error-toast-close" class="plain-btn" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+        </div>
+      </main>
+
+      <div id="right-pane-scrim" class="right-pane-scrim"></div>
+      <aside id="right-pane" class="right-pane"></aside>
+    </div>
+
+    <div id="full-player" class="full-player hidden"></div>
+
+    <div id="popover-layer" class="popover-layer hidden"></div>
+    <div id="context-menu-layer" class="context-menu-layer hidden"></div>
+    <div id="modal-layer" class="modal-layer hidden"></div>
+  </div>
+
+  <script src="js/ambient.js"></script>
+  <script src="js/audiofx.js"></script>
+  <script src="js/transport.js"></script>
+  <script src="js/lyrics.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/player_styles.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/shelves.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
