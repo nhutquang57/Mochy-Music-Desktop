@@ -92,34 +92,22 @@
     };
   }
 
-  function topBarHtml(ctx, cfg) {
+  function topBarHtml(ctx) {
     const st = ctx.getState();
     const I = ctx.ICONS;
-    const styleMeta = STYLES.find((x) => x.id === cfg.style) || STYLES[0];
-    const sleepLabel = window.MochyFeatures?.getSleepLabel?.() || "";
     const isDownloaded = window.MochyFeatures?.isDownloaded?.(st.currentSong?.id);
 
     return `
       <div class="full-player-topbar">
-        <div class="fp-tb-left">
-          <button class="fp-style-chip" id="fp-open-studio" title="Switch Player Style (4 Styles)">
-            <span class="fp-style-dot"></span>
-            <span>${esc(styleMeta.name)}</span>
-            <span class="fp-style-chev"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg></span>
-          </button>
-          ${sleepLabel ? `<button class="fp-util-pill active" id="fp-sleep-pill" title="Sleep Timer">${I.moon}<span>${esc(sleepLabel)}</span></button>` : ""}
-        </div>
+        <div class="fp-tb-left"></div>
         <div class="fp-tb-right">
           <button class="icon-btn" id="fp-btn-mixit" title="MixIt Transition Editor">${I.mix}</button>
-          <button class="icon-btn" id="fp-btn-sleep" title="Sleep Timer">${I.clock}</button>
           <button class="icon-btn" id="fp-btn-share" title="Share Lyrics Card">${I.share}</button>
           <button class="icon-btn ${isDownloaded ? "active" : ""}" id="fp-btn-download" title="${isDownloaded ? "Downloaded for Offline" : "Download for Offline"}">${I.download}</button>
           <button class="icon-btn" id="fp-btn-about" title="About Song & Stream Info">${I.info}</button>
           <span class="fp-tb-sep"></span>
-          ${cfg.style === "flagship" || cfg.style === "classic" ? `
-            <button class="icon-btn ${st.fullPlayerMode === "lyrics" ? "active" : ""}" id="fp-mode-lyrics" title="Lyrics">${I.lyrics}</button>
-            <button class="icon-btn ${st.fullPlayerMode === "queue" ? "active" : ""}" id="fp-mode-queue" title="Queue">${I.queue}</button>
-          ` : ""}
+          <button class="icon-btn ${st.fullPlayerMode === "lyrics" ? "active" : ""}" id="fp-mode-lyrics" title="Lyrics">${I.lyrics}</button>
+          <button class="icon-btn ${st.fullPlayerMode === "queue" ? "active" : ""}" id="fp-mode-queue" title="Queue">${I.queue}</button>
           <button class="icon-btn" id="fp-close-btn" title="Close (Esc)">${I.close}</button>
         </div>
       </div>`;
@@ -171,12 +159,14 @@
     const thumb = ctx.songThumb(song);
     const liked = song ? ctx.isLiked(song.id) : false;
     const badge = cfg.showFormatBadge ? `<button class="fp-codec-badge" id="fp-codec-badge" title="View Stream Info">${esc(formatBadgeText(ctx))}</button>` : "";
+    const animUrl = song ? ctx.getAnimatedCoverUrl?.(song.id) || "" : "";
 
     return `
       <div class="full-player-body style-flagship">
         <div class="fp-left-column">
           <div class="fp-cover-deck fp-tilt-cover ${st.isPlaying ? "" : "paused"}" id="fp-cover-dbltap" title="Double-click to Like!">
             ${thumb ? `<img src="${esc(ctx.proxyImg(ctx.sizedCover(thumb, 900)))}" alt="" />` : `<div class="fp-cover-empty">${ctx.ICONS.mochy}</div>`}
+            ${animUrl ? `<video class="fp-cover-video" id="fp-cover-video" src="${esc(animUrl)}" autoplay loop muted playsinline preload="auto"></video>` : ""}
             <div class="fp-cover-glare"></div>
           </div>
           <div class="fp-song-info">
@@ -317,27 +307,30 @@
     const keptCanvas = ctx.getAmbientCanvas?.();
     keptCanvas?.remove();
 
-    let innerHtml = "";
-    switch (cfg.style) {
-      case "classic": innerHtml = renderClassicHtml(ctx, cfg); break;
-      case "poster": innerHtml = renderPosterHtml(ctx, cfg); break;
-      case "lyrics": innerHtml = renderLyricsFocusHtml(ctx); break;
-      default: innerHtml = renderFlagshipHtml(ctx, cfg); break;
-    }
+    const innerHtml = renderFlagshipHtml(ctx, cfg);
 
-    fp.dataset.playerStyle = cfg.style;
+    fp.dataset.playerStyle = "flagship";
     fp.innerHTML = `
       <canvas id="ambient-canvas"></canvas>
-      ${topBarHtml(ctx, cfg)}
+      ${topBarHtml(ctx)}
       ${innerHtml}
     `;
 
     if (keptCanvas) fp.querySelector("#ambient-canvas")?.replaceWith(keptCanvas);
     else ctx.initAmbient?.(fp.querySelector("#ambient-canvas"));
 
-    fp._vizCanvas = fp.querySelector("#fp-viz-canvas");
-    fp._posterHero = fp.querySelector("#poster-lyrics-hero");
-    fp._posterNext = fp.querySelector("#poster-lyrics-next");
+    const vid = fp.querySelector("#fp-cover-video");
+    if (vid) {
+      const reveal = () => vid.classList.add("ready");
+      vid.addEventListener("loadeddata", reveal, { once: true });
+      vid.addEventListener("playing", reveal, { once: true });
+      vid.addEventListener("error", () => vid.remove(), { once: true });
+      vid.play().catch(() => {});
+    }
+
+    fp._vizCanvas = null;
+    fp._posterHero = null;
+    fp._posterNext = null;
 
     bindStyleEvents(fp, ctx);
   }
@@ -347,10 +340,7 @@
     const song = st.currentSong;
 
     fp.querySelector("#fp-close-btn")?.addEventListener("click", () => ctx.toggleFullPlayer());
-    fp.querySelector("#fp-open-studio")?.addEventListener("click", () => openStudio(ctx));
-    fp.querySelector("#fp-sleep-pill")?.addEventListener("click", () => window.MochyFeatures?.openSleepTimerModal(ctx));
     fp.querySelector("#fp-btn-mixit")?.addEventListener("click", () => window.MochyFeatures?.openMixItModal(ctx));
-    fp.querySelector("#fp-btn-sleep")?.addEventListener("click", () => window.MochyFeatures?.openSleepTimerModal(ctx));
     fp.querySelector("#fp-btn-share")?.addEventListener("click", () => window.MochyFeatures?.openLyricsShareModal(ctx));
     fp.querySelector("#fp-btn-about")?.addEventListener("click", () => window.MochyFeatures?.openAboutSongModal(ctx, song));
     fp.querySelector("#fp-codec-badge")?.addEventListener("click", () => window.MochyFeatures?.openAboutSongModal(ctx, song));

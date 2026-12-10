@@ -384,11 +384,21 @@
     } catch (_) {}
   }
 
+  window.addEventListener("contextmenu", (e) => {
+    const t = e.target;
+    const editable = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+    if (!editable) e.preventDefault();
+  });
+
   audio.addEventListener("timeupdate", (detail) => {
     state.currentTime = detail?.currentTime ?? audio.currentTime ?? 0;
     const dur = detail?.duration ?? audio.duration;
-    if (dur && isFinite(dur)) {
+    if (dur && isFinite(dur) && dur > 0) {
+      const prevDur = state.duration || 0;
       state.duration = dur;
+      if (state.isPlaying && (prevDur <= 0 || Math.abs(dur - prevDur) > 1.5)) {
+        syncDiscordNow(false);
+      }
     }
     if (state.isLoadingStream && state.currentTime > 0.05) {
       state.isLoadingStream = false;
@@ -415,7 +425,9 @@
     if (window.MochyFeatures?.checkSleepEndOfTrack?.(appContext())) return;
     if (state.repeatMode === "one") {
       audio.currentTime = 0;
+      state.currentTime = 0;
       audio.play().catch(() => {});
+      syncDiscordNow(false);
     } else {
       playNext(false);
     }
@@ -504,6 +516,69 @@
     fp.style.background = paletteCssGradient(state.palette);
   }
 
+  const animatedCoverCache = new Map();
+
+  function getAnimatedCoverUrl(songId) {
+    if (!songId) return "";
+    return animatedCoverCache.get(songId)?.videoUrl || "";
+  }
+
+  function injectAnimatedCoverVideo(songId, videoUrl) {
+    if (!state.showFullPlayer || state.currentSong?.id !== songId || !videoUrl) return;
+    const deck = document.querySelector("#full-player .fp-cover-deck");
+    if (!deck) return;
+    const existing = deck.querySelector("#fp-cover-video");
+    if (existing && existing.getAttribute("src") === videoUrl) return;
+    existing?.remove();
+    const vid = document.createElement("video");
+    vid.id = "fp-cover-video";
+    vid.className = "fp-cover-video";
+    vid.src = videoUrl;
+    vid.autoplay = true;
+    vid.loop = true;
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = "auto";
+    const reveal = () => vid.classList.add("ready");
+    vid.addEventListener("loadeddata", reveal, { once: true });
+    vid.addEventListener("playing", reveal, { once: true });
+    vid.addEventListener("error", () => vid.remove(), { once: true });
+    const glare = deck.querySelector(".fp-cover-glare");
+    if (glare) deck.insertBefore(vid, glare);
+    else deck.appendChild(vid);
+    vid.play().catch(() => {});
+  }
+
+  async function loadAnimatedCoverForSong(song) {
+    if (!song?.id) return;
+    const cached = animatedCoverCache.get(song.id);
+    if (cached !== undefined) {
+      if (cached?.videoUrl) {
+        injectAnimatedCoverVideo(song.id, cached.videoUrl);
+      }
+      return;
+    }
+    try {
+      const info = await invoke("animated_cover", { song });
+      if (info && info.proxyPath && state.proxyPort) {
+        const videoUrl = `http://127.0.0.1:${state.proxyPort}${info.proxyPath}`;
+        animatedCoverCache.set(song.id, { videoUrl });
+        if (state.currentSong?.id === song.id) {
+          injectAnimatedCoverVideo(song.id, videoUrl);
+        }
+      } else {
+        animatedCoverCache.set(song.id, null);
+      }
+    } catch (_) {
+      animatedCoverCache.set(song.id, null);
+    }
+  }
+
+  function currentCoverWarpUrl() {
+    const thumb = songThumb(state.currentSong);
+    return thumb ? proxyImg(sizedCover(thumb, 512)) : "";
+  }
+
   function initAmbient(canvas) {
     if (!canvas) return;
     ambientInst?.dispose();
@@ -512,6 +587,8 @@
       ambientInst = new window.MochyAmbient(canvas);
       ambientInst.animated = state.settings.animatedBackgrounds !== false;
       ambientInst.setPalette(state.palette, true);
+      const coverUrl = currentCoverWarpUrl();
+      if (coverUrl) ambientInst.setCover(coverUrl, true);
       ambientInst.render(performance.now(), true);
     }
   }
@@ -686,6 +763,8 @@
     const rawThumb = songThumb(song);
     const dur = state.duration || song.duration || 0;
     const pos = state.currentTime || 0;
+    const rpcImage =
+      rawThumb && !/\.gif(\?|$)/i.test(rawThumb) ? sizedCover(rawThumb, 512) : null;
 
     try {
       await invoke("discord_update", {
@@ -693,9 +772,9 @@
           title: song.title,
           artist: artistNames(song),
           album: null,
-          thumbnail: rawThumb ? sizedCover(rawThumb, 512) : null,
+          thumbnail: rpcImage,
           videoId: song.id || null,
-          durationSec: dur || null,
+          durationSec: dur > 0 ? dur : null,
           positionSec: pos,
           isPlaying: !!state.isPlaying,
           clientId: integ?.discordClientId || "1562099676591947876",
@@ -745,6 +824,9 @@
       .catch(() => {});
 
     const thumb = songThumb(song);
+    if (ambientInst) {
+      ambientInst.setCover(thumb ? proxyImg(sizedCover(thumb, 512)) : "", false);
+    }
     if (thumb) {
       fetchCoverPalette(thumb).then((pal) => {
         if (pal?.stops && state.currentSong?.id === song.id) {
@@ -756,6 +838,7 @@
     }
 
     loadLyricsForSong(song);
+    loadAnimatedCoverForSong(song);
 
     if ("mediaSession" in navigator) {
       try {
@@ -856,6 +939,9 @@
     if (!state.queue.length) return;
     if (audio.currentTime > 3) {
       audio.currentTime = 0;
+      state.currentTime = 0;
+      updateSeekBarsOnly();
+      syncDiscordNow(false);
       return;
     }
     if (state.currentIndex > 0) {
@@ -866,6 +952,9 @@
       loadAndPlayCurrent(true);
     } else {
       audio.currentTime = 0;
+      state.currentTime = 0;
+      updateSeekBarsOnly();
+      syncDiscordNow(false);
     }
   }
 
@@ -969,6 +1058,48 @@
   const GACHA_IDLE_FRAME_MS = 1000 / 15;
   let gachaFieldDrawnAt = 0;
 
+  // Frame-accurate smoothed playback clock ported from Mochy-Music PlaybackClock.kt
+  const lyricClock = {
+    frameMs: -1,
+    smoothed: 0,
+    reportedMs: -1,
+    reportedAtMs: 0
+  };
+
+  function getSmoothedPlayTimeSec(nowMs) {
+    const rawSec = Number.isFinite(audio.currentTime) ? audio.currentTime : (state.currentTime || 0);
+    const reportedMs = Math.max(0, rawSec * 1000);
+    const playing = !!state.isPlaying && !audio.paused;
+    const speed = Number.isFinite(audio.playbackRate) && audio.playbackRate > 0 ? audio.playbackRate : 1.0;
+
+    const fresh = lyricClock.frameMs < 0 || nowMs - lyricClock.frameMs <= 0 || nowMs - lyricClock.frameMs > 200;
+    const elapsed = fresh ? 0 : nowMs - lyricClock.frameMs;
+    lyricClock.frameMs = nowMs;
+
+    if (fresh || Math.abs(reportedMs - lyricClock.reportedMs) > 0.5) {
+      lyricClock.reportedMs = reportedMs;
+      lyricClock.reportedAtMs = fresh ? nowMs : nowMs - elapsed * 0.5;
+    }
+    const heard = playing
+      ? reportedMs + Math.min(2000, Math.max(0, nowMs - lyricClock.reportedAtMs)) * speed
+      : reportedMs;
+
+    if (!playing) {
+      lyricClock.reportedAtMs = nowMs;
+      lyricClock.smoothed = reportedMs;
+    } else if (fresh) {
+      lyricClock.smoothed = heard;
+    } else {
+      const predicted = lyricClock.smoothed + elapsed * speed;
+      const gap = heard - predicted;
+      lyricClock.smoothed = Math.abs(gap) > 250
+        ? heard
+        : predicted + gap * (1 - Math.exp(-elapsed / 60));
+    }
+
+    return lyricClock.smoothed / 1000 + currentLyricsOffsetMs / 1000;
+  }
+
   let lastFrameTs = 0;
 
   function tickFrame(ts) {
@@ -979,7 +1110,7 @@
       ambientInst.render(ts, false);
     }
 
-    const playTime = (audio.currentTime || state.currentTime || 0) + currentLyricsOffsetMs / 1000;
+    const playTime = getSmoothedPlayTimeSec(ts);
     const lyricsVisible =
       (state.rightPaneOpen && state.rightPaneTab === "lyrics") ||
       (state.showFullPlayer && (state.fullPlayerMode === "lyrics" || $("full-player")?.dataset.playerStyle === "lyrics"));
@@ -1233,9 +1364,6 @@
         <div class="sidebar-divider"></div>
 
         <div class="sidebar-footer">
-          <button class="sidebar-row" id="sidebar-styles-btn" title="Player Styles Studio (4 Styles)">
-            <span class="sidebar-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="12" cy="12" r="3"/></svg></span>
-          </button>
           <button class="sidebar-row" id="sidebar-audiolab-btn" title="Audio Lab & DSP Mixer">
             <span class="sidebar-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="4" x2="5" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="19" y1="4" x2="19" y2="20"/><circle cx="5" cy="9" r="2.2" fill="currentColor"/><circle cx="12" cy="15" r="2.2" fill="currentColor"/><circle cx="19" cy="8" r="2.2" fill="currentColor"/></svg></span>
           </button>
@@ -1275,7 +1403,6 @@
 
     const newRailBtn = $("sidebar-new-rail-btn");
     if (newRailBtn) newRailBtn.onclick = () => promptNewPlaylist();
-    $("sidebar-styles-btn")?.addEventListener("click", () => window.MochyPlayerStyles?.openStudio(appContext()));
     $("sidebar-audiolab-btn")?.addEventListener("click", () => openSettings("audio_lab"));
 
     $("sidebar-profile-btn").onclick = (e) => openProfileMenu(e.currentTarget.getBoundingClientRect());
@@ -1355,9 +1482,6 @@
           <button class="top-icon-btn ${rpActive("lyrics")}" id="top-lyrics-btn" title="Lyrics (Ctrl+L)">
             ${ICONS.lyrics}
           </button>
-          <button class="top-icon-btn" id="top-styles-btn" title="Player Styles Studio (4 Styles)">
-            ${ICONS.expand}
-          </button>
         </div>
 
         <div class="pill-edge-progress" id="top-seek-track" title="Seek">
@@ -1394,7 +1518,6 @@
       renderSidebar();
       renderAllPlayerSurfaces();
     };
-    $("top-styles-btn").onclick = () => window.MochyPlayerStyles?.openStudio(appContext());
     $("top-randomize-btn").onclick = () => toggleShuffleMode();
     $("top-repeat-btn").onclick = () => cycleRepeatMode();
     $("top-queue-btn").onclick = () => onRightPaneButtonTap("queue");
@@ -3984,8 +4107,156 @@
     }
   }
 
+  const playlistSortState = new Map();
+
+  function sortSongsList(songs, sortBy, sortDir) {
+    if (!sortBy || sortBy === "default") return songs.slice();
+    const dir = sortDir === "desc" ? -1 : 1;
+    const cmpText = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+    return songs
+      .map((song, idx) => ({ song, idx }))
+      .sort((a, b) => {
+        let diff = 0;
+        if (sortBy === "title") {
+          diff = cmpText(a.song.title || "", b.song.title || "");
+        } else if (sortBy === "artist") {
+          diff = cmpText(artistNames(a.song) || "", artistNames(b.song) || "");
+          if (diff === 0) diff = cmpText(a.song.title || "", b.song.title || "");
+        } else if (sortBy === "album") {
+          const albA = a.song.album?.name || "";
+          const albB = b.song.album?.name || "";
+          if (!albA && albB) return 1;
+          if (albA && !albB) return -1;
+          diff = cmpText(albA, albB);
+          if (diff === 0) diff = cmpText(a.song.title || "", b.song.title || "");
+        } else if (sortBy === "duration") {
+          diff = (a.song.duration || 0) - (b.song.duration || 0);
+        }
+        return diff !== 0 ? diff * dir : a.idx - b.idx;
+      })
+      .map((x) => x.song);
+  }
+
+  const PLAYLIST_SORT_OPTIONS = [
+    { id: "default", label: "Mặc định" },
+    { id: "title", label: "Tên bài hát" },
+    { id: "artist", label: "Tên tác giả" },
+    { id: "album", label: "Album" },
+    { id: "duration", label: "Thời lượng" }
+  ];
+
+  let activePlaylistSortMenu = null;
+
+  function closePlaylistSortMenu(immediate = false) {
+    const cur = activePlaylistSortMenu;
+    if (!cur) return;
+    activePlaylistSortMenu = null;
+    cur.trigger?.classList.remove("open");
+    document.removeEventListener("pointerdown", cur.onOutside, true);
+    document.removeEventListener("keydown", cur.onKey);
+    window.removeEventListener("resize", cur.onClose);
+    if (immediate) {
+      cur.menu.remove();
+      return;
+    }
+    cur.menu.classList.remove("open");
+    cur.menu.classList.add("closing");
+    setTimeout(() => cur.menu.remove(), 190);
+  }
+
+  function openPlaylistSortMenu(triggerBtn, currentBy, onPick) {
+    if (activePlaylistSortMenu && activePlaylistSortMenu.trigger === triggerBtn) {
+      closePlaylistSortMenu(false);
+      return;
+    }
+    closePlaylistSortMenu(true);
+
+    const rect = triggerBtn.getBoundingClientRect();
+    const menu = document.createElement("div");
+    menu.className = "playlist-sort-menu";
+    menu.innerHTML = PLAYLIST_SORT_OPTIONS.map((opt) => `
+      <button type="button" class="playlist-sort-opt ${opt.id === currentBy ? "active" : ""}" data-sort-opt="${opt.id}">
+        <span>${esc(opt.label)}</span>
+        <span class="playlist-sort-opt-check">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.2 8.4 6.4 11.6 12.8 4.8"/></svg>
+        </span>
+      </button>
+    `).join("");
+
+    document.body.appendChild(menu);
+    const menuW = Math.max(196, menu.offsetWidth || 196);
+    const menuH = menu.offsetHeight || 210;
+    let left = Math.min(window.innerWidth - menuW - 12, Math.max(12, rect.right - menuW));
+    let top = rect.bottom + 8;
+    if (top + menuH > window.innerHeight - 16 && rect.top - menuH - 8 > 12) {
+      top = rect.top - menuH - 8;
+      menu.style.transformOrigin = "bottom right";
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+
+    triggerBtn.classList.add("open");
+    requestAnimationFrame(() => menu.classList.add("open"));
+
+    const onOutside = (e) => {
+      if (menu.contains(e.target) || triggerBtn.contains(e.target)) return;
+      closePlaylistSortMenu(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") closePlaylistSortMenu(false);
+    };
+    const onClose = () => closePlaylistSortMenu(false);
+
+    document.addEventListener("pointerdown", onOutside, true);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onClose, { once: true });
+
+    activePlaylistSortMenu = { menu, trigger: triggerBtn, onOutside, onKey, onClose };
+
+    menu.querySelectorAll("[data-sort-opt]").forEach((optBtn) => {
+      optBtn.onclick = () => {
+        const picked = optBtn.dataset.sortOpt;
+        closePlaylistSortMenu(false);
+        onPick(picked);
+      };
+    });
+  }
+
   function renderSongCollectionDetail(container, cfg) {
-    const songs = cfg.songs || [];
+    closePlaylistSortMenu(true);
+    const rawSongs = cfg.songs || [];
+    const sortKey = `${cfg.kicker || ""}:${cfg.title || ""}`;
+    const savedSort = playlistSortState.get(sortKey) || { by: "default", dir: "asc" };
+    const showSort = rawSongs.length > 1;
+    const sortLabelOf = (id) => PLAYLIST_SORT_OPTIONS.find((o) => o.id === id)?.label || "Mặc định";
+
+    const renderList = (sortCfg) => {
+      const songs = sortSongsList(rawSongs, sortCfg.by, sortCfg.dir);
+      const listHost = container.querySelector("#detail-songs-list");
+      if (listHost) {
+        listHost.innerHTML = songs
+          .map((s, idx) =>
+            renderSongRowHtml(s, {
+              index: idx,
+              listId: "detailSongs",
+              showTrackNumber: cfg.showTrackNumbers
+            })
+          )
+          .join("");
+        bindItemAndSongCards(listHost, { detailSongs: songs });
+      }
+      const playBtn = $("detail-play-all");
+      if (playBtn && songs.length) playBtn.onclick = () => playSong(songs[0], songs, 0);
+      const shufBtn = $("detail-shuffle-all");
+      if (shufBtn && songs.length) {
+        shufBtn.onclick = () => {
+          state.shuffleEnabled = true;
+          const idx = Math.floor(Math.random() * songs.length);
+          playSong(songs[idx], songs, idx);
+        };
+      }
+    };
+
     container.innerHTML = `
       <div class="detail-header">
         <div class="detail-header-backdrop" style="background-image:url('${esc(proxyImg(cfg.coverUrl || ""))}')"></div>
@@ -4004,15 +4275,24 @@
         </div>
       </div>
       <div class="detail-body">
-        ${songs
-          .map((s, idx) =>
-            renderSongRowHtml(s, {
-              index: idx,
-              listId: "detailSongs",
-              showTrackNumber: cfg.showTrackNumbers
-            })
-          )
-          .join("")}
+        ${showSort ? `
+          <div class="playlist-sort-bar">
+            <span class="playlist-sort-count">${rawSongs.length} bài hát</span>
+            <div class="playlist-sort-controls">
+              <span class="playlist-sort-label">Sắp xếp:</span>
+              <button type="button" class="playlist-sort-trigger" id="playlist-sort-trigger">
+                <span id="playlist-sort-trigger-label">${esc(sortLabelOf(savedSort.by))}</span>
+                <span class="playlist-sort-chev">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                </span>
+              </button>
+              <button type="button" class="playlist-sort-dir ${savedSort.dir === "desc" ? "desc" : ""}" id="playlist-sort-dir" title="Đảo chiều sắp xếp">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="13" x2="8" y2="3"/><polyline points="4.5 6.5 8 3 11.5 6.5"/></svg>
+              </button>
+            </div>
+          </div>
+        ` : ""}
+        <div id="detail-songs-list"></div>
         ${
           cfg.otherVersions?.length
             ? `
@@ -4027,19 +4307,36 @@
       </div>
     `;
 
-    const playBtn = $("detail-play-all");
-    if (playBtn && songs.length) playBtn.onclick = () => playSong(songs[0], songs, 0);
-
-    const shufBtn = $("detail-shuffle-all");
-    if (shufBtn && songs.length) {
-      shufBtn.onclick = () => {
-        state.shuffleEnabled = true;
-        const idx = Math.floor(Math.random() * songs.length);
-        playSong(songs[idx], songs, idx);
-      };
+    renderList(savedSort);
+    if (cfg.otherVersions?.length) {
+      const ov = container.querySelector(".shelf-scroller");
+      if (ov) bindItemAndSongCards(ov);
     }
 
-    bindItemAndSongCards(container, { detailSongs: songs });
+    const sortTrigger = container.querySelector("#playlist-sort-trigger");
+    const sortTriggerLabel = container.querySelector("#playlist-sort-trigger-label");
+    const sortDirBtn = container.querySelector("#playlist-sort-dir");
+    if (sortTrigger) {
+      sortTrigger.onclick = () => {
+        const cur = playlistSortState.get(sortKey) || { by: "default", dir: "asc" };
+        openPlaylistSortMenu(sortTrigger, cur.by, (picked) => {
+          const next = { by: picked, dir: cur.dir };
+          playlistSortState.set(sortKey, next);
+          if (sortTriggerLabel) sortTriggerLabel.textContent = sortLabelOf(picked);
+          renderList(next);
+        });
+      };
+    }
+    if (sortDirBtn) {
+      sortDirBtn.onclick = () => {
+        const cur = playlistSortState.get(sortKey) || { by: "default", dir: "asc" };
+        const next = { by: cur.by === "default" ? "title" : cur.by, dir: cur.dir === "asc" ? "desc" : "asc" };
+        if (sortTriggerLabel && cur.by === "default") sortTriggerLabel.textContent = sortLabelOf("title");
+        playlistSortState.set(sortKey, next);
+        sortDirBtn.classList.toggle("desc", next.dir === "desc");
+        renderList(next);
+      };
+    }
   }
 
   function renderArtistDetail(container, page) {
@@ -4187,6 +4484,8 @@
 
     const interludeMin = window.MochyLyrics?.INTERLUDE_SECS || 4.0;
     const mirrored = !!window.MochyLyrics?.isRightToLeft?.(lyr.lines);
+    const showRomaji = state.settings.prefs?.nowPlaying?.showRomaji !== false;
+    const hasJapanese = lyr.lines.some((l) => /[\u3040-\u30ff]/.test(l.text || ""));
     const itemsHtml = [];
 
     const firstTime = lyr.lines[0]?.time || 0;
@@ -4201,6 +4500,96 @@
           .join("");
       }
       return esc(text);
+    };
+
+    const renderLeadWithRuby = (leadText, leadWords, rubyList) => {
+      const rubies = Array.isArray(rubyList) ? rubyList.filter((r) => r && r.text && r.end > r.start) : [];
+      if (!showRomaji || !rubies.length) {
+        return renderWordsHtml(leadText, leadWords);
+      }
+
+      if (!leadWords || !leadWords.length) {
+        let html = "";
+        let cursor = 0;
+        for (const r of rubies) {
+          const s = Math.max(cursor, Math.min(leadText.length, r.start));
+          const e = Math.max(s, Math.min(leadText.length, r.end));
+          if (s > cursor) html += esc(leadText.slice(cursor, s));
+          if (e > s) {
+            html += `<span class="lyric-ruby-group"><span class="lyric-ruby-top">${esc(leadText.slice(s, e))}</span><span class="lyric-ruby-rt">${esc(r.text)}</span></span>`;
+          }
+          cursor = e;
+        }
+        if (cursor < leadText.length) html += esc(leadText.slice(cursor));
+        return html;
+      }
+
+      // Align word-synced spans with UTF-16 ruby spans while preserving 1:1 .lyric-word DOM order
+      const wRanges = [];
+      let pos = 0;
+      for (let i = 0; i < leadWords.length; i++) {
+        const w = leadWords[i];
+        const wt = w.text || "";
+        let idx = wt ? leadText.indexOf(wt, pos) : pos;
+        if (idx < 0) idx = pos;
+        const end = idx + wt.length;
+        wRanges.push({ word: w, start: idx, end });
+        pos = end;
+      }
+
+      let html = "";
+      let wi = 0;
+      let ri = 0;
+      while (wi < wRanges.length) {
+        const wr = wRanges[wi];
+        while (ri < rubies.length && rubies[ri].end <= wr.start) ri++;
+
+        // Collect all consecutive words & rubies that mutually overlap
+        if (ri >= rubies.length || rubies[ri].start >= wr.end) {
+          html += `<span class="lyric-word">${esc(wr.word.text)}</span>${wr.word.spaceAfter ? " " : ""}`;
+          wi++;
+          continue;
+        }
+
+        let wEndIdx = wi;
+        let rEndIdx = ri;
+        let clusterEnd = Math.max(wr.end, rubies[ri].end);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          while (wEndIdx + 1 < wRanges.length && wRanges[wEndIdx + 1].start < clusterEnd) {
+            wEndIdx++;
+            if (wRanges[wEndIdx].end > clusterEnd) {
+              clusterEnd = wRanges[wEndIdx].end;
+              grew = true;
+            }
+          }
+          while (rEndIdx + 1 < rubies.length && rubies[rEndIdx + 1].start < clusterEnd) {
+            rEndIdx++;
+            if (rubies[rEndIdx].end > clusterEnd) {
+              clusterEnd = rubies[rEndIdx].end;
+              grew = true;
+            }
+          }
+        }
+
+        let topHtml = "";
+        for (let k = wi; k <= wEndIdx; k++) {
+          const item = wRanges[k].word;
+          topHtml += `<span class="lyric-word">${esc(item.text)}</span>${k < wEndIdx && item.spaceAfter ? " " : ""}`;
+        }
+        const rtParts = [];
+        for (let k = ri; k <= rEndIdx; k++) {
+          const t = (rubies[k].text || "").trim();
+          if (t) rtParts.push(t);
+        }
+        const trailingSpace = wRanges[wEndIdx].word.spaceAfter ? " " : "";
+        html += `<span class="lyric-ruby-group"><span class="lyric-ruby-top">${topHtml}</span><span class="lyric-ruby-rt">${esc(rtParts.join(" "))}</span></span>${trailingSpace}`;
+
+        wi = wEndIdx + 1;
+        ri = rEndIdx + 1;
+      }
+      return html;
     };
 
     lyr.lines.forEach((line, idx) => {
@@ -4223,10 +4612,15 @@
         ? `<div class="lyric-backing ${backingAlign}" style="display:none;opacity:0;max-height:0px;"><div class="lyric-backing-inner">${renderWordsHtml(parts.backing.text, parts.backing.words)}</div></div>`
         : "";
 
+      const hasRuby = Array.isArray(line.ruby) && line.ruby.length > 0;
+      const leadHtml = hasRuby && parts.leadText === (line.text || "")
+        ? renderLeadWithRuby(parts.leadText, parts.leadWords, line.ruby)
+        : renderWordsHtml(parts.leadText, parts.leadWords);
+
       itemsHtml.push(`
         <div class="lyric-line ${fullSize ? "full-size" : ""} ${alignClass}" data-lyric-seek="${line.time}" data-lyric-idx="${idx}">
-          <div class="lyric-lead">${renderWordsHtml(parts.leadText, parts.leadWords)}</div>
-          ${line.subLine ? `<div class="lyric-translation">${esc(line.subLine)}</div>` : ""}
+          <div class="lyric-lead">${leadHtml}</div>
+          ${line.subLine ? `<div class="lyric-translation lyric-romaji-sub">${esc(line.subLine)}</div>` : ""}
           ${backingHtml}
         </div>`);
 
@@ -4237,7 +4631,7 @@
     });
 
     return `
-      <div class="synced-lyrics-scroll">
+      <div class="synced-lyrics-scroll"${hasJapanese ? ' lang="ja"' : ""}>
         ${itemsHtml.join("")}
         ${lyricsSourceFooterHtml(lyr)}
       </div>
@@ -4268,7 +4662,9 @@
           window.MochyLyrics?.resetUserScroll(el.closest(".synced-lyrics-scroll"));
           audio.currentTime = t;
           state.currentTime = t;
+          updateSeekBarsOnly();
           if (audio.paused) audio.play().catch(() => {});
+          syncDiscordNow(false);
         }
       };
     });
@@ -4423,7 +4819,9 @@
       fp.classList.remove("hidden");
       renderFullPlayer();
       playFullPlayerMotion(true);
+      if (state.currentSong) loadAnimatedCoverForSong(state.currentSong);
     } else {
+      fp.querySelector("#fp-cover-video")?.pause();
       playFullPlayerMotion(false, closeFullPlayerNow);
       scheduleHeroAutoAdvance();
     }
@@ -4548,12 +4946,9 @@
           <button data-pr="liked">${ICONS.heart}<span>Liked songs</span></button>
           <button data-pr="downloads">${ICONS.download}<span>Offline Downloads</span></button>
           <div class="ctx-sep"></div>
-          <button data-pr="styles">${ICONS.palette}<span>Player Styles Studio (4)</span></button>
           <button data-pr="audiolab">${ICONS.sliders}<span>Audio Lab & Mixer</span></button>
           <button data-pr="mixit">${ICONS.mix}<span>MixIt Transitions</span></button>
-          <button data-pr="modules">${ICONS.layers}<span>Modules & Themes</span></button>
           <button data-pr="import">${ICONS.plus}<span>Import Playlists</span></button>
-          <button data-pr="sleep">${ICONS.clock}<span>Sleep Timer</span></button>
           <div class="ctx-sep"></div>
           <button data-pr="settings">${ICONS.settings}<span>Settings…</span></button>
           <button data-pr="about">${ICONS.info}<span>About Mochy 1.0.0</span></button>
@@ -4573,12 +4968,9 @@
         closePopover();
         if (what === "profile" || what === "stats" || what === "liked" || what === "downloads") pushRoute({ type: what });
         else if (what === "yt-login") invoke("yt_auth_open_login").catch((e) => showError(String(e)));
-        else if (what === "styles") window.MochyPlayerStyles?.openStudio(appContext());
         else if (what === "audiolab") openSettings("audio_lab", null);
         else if (what === "mixit") window.MochyFeatures?.openMixItModal(appContext());
-        else if (what === "modules") openSettings("modules", null);
         else if (what === "import") window.MochyFeatures?.openImporterModal(appContext());
-        else if (what === "sleep") window.MochyFeatures?.openSleepTimerModal(appContext());
         else if (what === "settings") openSettings();
         else if (what === "about") window.MochyFeatures?.openAboutAppModal(appContext());
       };
@@ -4648,8 +5040,8 @@
         row.onclick = async () => {
           const chosen = candidates[Number(row.dataset.chooseLyr)];
           if (chosen?.lyrics) {
-            await invoke("lyrics_choose", { videoId: state.currentSong.id, lyrics: chosen.lyrics });
-            state.currentLyrics = chosen.lyrics;
+            const updated = await invoke("lyrics_choose", { videoId: state.currentSong.id, lyrics: chosen.lyrics });
+            state.currentLyrics = updated || chosen.lyrics;
           }
           closePopover();
           if (state.rightPaneOpen && state.rightPaneTab === "lyrics") renderRightPane();
@@ -4814,6 +5206,7 @@
       appEl.classList.toggle("no-blur", cu.blurEnabled === false);
       appEl.classList.toggle("no-element-blur", cu.elementBlur === false);
       appEl.classList.toggle("no-anim", cu.animationEnabled === false);
+      appEl.classList.toggle("hide-romaji", prefs.nowPlaying?.showRomaji === false);
     }
 
     if (ambientInst) {
@@ -4841,6 +5234,7 @@
       getSettings: () => state.settings,
       getStreamMeta: () => state.currentStreamMeta,
       getLyricsOffsetMs: () => currentLyricsOffsetMs,
+      getAnimatedCoverUrl,
       songThumb,
       sizedCover,
       proxyImg,
@@ -5296,6 +5690,7 @@
         state.currentSong = state.queue[state.currentIndex];
         const th = songThumb(state.currentSong);
         if (th) {
+          if (ambientInst) ambientInst.setCover(proxyImg(sizedCover(th, 512)), true);
           fetchCoverPalette(th).then((pal) => {
             if (pal?.stops) {
               state.palette = pal.stops;
@@ -5307,7 +5702,10 @@
             }
           });
         }
-        if (state.currentSong) loadLyricsForSong(state.currentSong);
+        if (state.currentSong) {
+          loadLyricsForSong(state.currentSong);
+          loadAnimatedCoverForSong(state.currentSong);
+        }
       }
     } catch (err) {
       showError(`Init error: ${err}`);

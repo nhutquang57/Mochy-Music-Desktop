@@ -73,6 +73,7 @@
   --ease-ios-pop: var(--ease-ios);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   --font-rounded: "Inter", ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
+  --font-lyrics: "Inter", "Noto Sans JP", "Yu Gothic UI", "Meiryo", "Hiragino Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -2902,27 +2903,29 @@ button {
 }
 
 .lyric-line {
-  padding: 10px 8px;
+  padding: 9px 10px;
   border-radius: 12px;
   cursor: pointer;
-  font-family: var(--font-rounded);
+  font-family: var(--font-lyrics);
   font-weight: 700;
   font-size: calc(19px * var(--lyrics-scale, 1));
-  line-height: 1.24;
-  letter-spacing: -0.02em;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
   color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
   transform-origin: left center;
   transition: background 0.16s ease;
-  will-change: transform, opacity, filter;
 }
 .lyric-line.full-size {
-  font-size: calc(28px * var(--lyrics-scale, 1));
-  padding: 12px 10px;
-  line-height: 1.24;
+  font-size: calc(clamp(28px, 2.2vw, 38px) * var(--lyrics-scale, 1));
+  padding: 12px 12px;
+  line-height: 1.3;
 }
 .lyric-line:hover {
   background: rgba(255, 255, 255, 0.055);
-  filter: blur(0px) !important;
+  filter: none !important;
   opacity: 0.94 !important;
 }
 .lyric-line.active {
@@ -2939,7 +2942,6 @@ button {
 
 .lyric-lead {
   display: block;
-  will-change: transform;
 }
 
 .lyric-word {
@@ -2951,7 +2953,49 @@ button {
   display: inline-block;
   white-space: pre;
   transform-origin: center center;
-  will-change: transform;
+}
+
+.lyric-ruby-group {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  vertical-align: top;
+  margin-right: 0.14em;
+  margin-bottom: 0.12em;
+}
+.lyric-line.align-center .lyric-ruby-group {
+  align-items: center;
+}
+.lyric-line.align-right .lyric-ruby-group {
+  align-items: flex-end;
+}
+.lyric-ruby-top {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: pre-wrap;
+}
+.lyric-ruby-rt {
+  display: block;
+  margin-top: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 0.34em;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.74);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
+}
+.lyric-line.active .lyric-ruby-rt {
+  color: rgba(255, 255, 255, 0.88);
+}
+.app-root.hide-romaji .lyric-ruby-rt,
+.app-root.hide-romaji .lyric-romaji-sub {
+  display: none !important;
+}
+.app-root.hide-romaji .lyric-ruby-group {
+  margin-right: 0;
+  margin-bottom: 0;
 }
 
 .lyr-sp {
@@ -3580,10 +3624,10 @@ button {
   filter: none !important;
 }
 .synced-lyrics-scroll .lyric-line {
-  font-size: calc(17px * var(--lyrics-scale, 1));
+  font-size: calc(19px * var(--lyrics-scale, 1));
 }
 .synced-lyrics-scroll .lyric-line.full-size {
-  font-size: calc(25px * var(--lyrics-scale, 1));
+  font-size: calc(clamp(28px, 2.2vw, 38px) * var(--lyrics-scale, 1));
 }
 .synced-lyrics-scroll .lyric-line.align-center {
   text-align: center;

@@ -1,10 +1,10 @@
 (function () {
   "use strict";
 
-  const ACTIVE_SCALE = 1.06;
-  const UPCOMING_SCALE = 0.98;
-  const PAST_SCALE = 0.93;
-  const DEFAULT_SCALE = 0.95;
+  const ACTIVE_SCALE = 1.0;
+  const UPCOMING_SCALE = 0.96;
+  const PAST_SCALE = 0.92;
+  const DEFAULT_SCALE = 0.94;
 
   const UPCOMING_ALPHA = 0.50;
   const PAST_ALPHA = 0.24;
@@ -20,7 +20,7 @@
   const BLUR_STEP = 2.2;
   const FOLLOW_AT = 0.26;
 
-  const DROP_EM = 0.094;
+  const DROP_EM = 0;
   const RISE_DONE_AT = 0.85;
   const LETTER_SHARE = 0.55;
   const LETTER_LEAD = 0.50;
@@ -40,13 +40,13 @@
   const SWELL_RELEASE = 0.12;
   const SWELL_LEAD = 0.35;
   const SWELL_SPAN = 1.40;
-  const HELD_ZOOM = 0.075;
-  const HELD_LIFT_EM = 0.08;
-  const BLOOM_STRENGTH = 1.6;
-  const BLOOM_RADIUS_PX = 2.6;
+  const HELD_ZOOM = 0;
+  const HELD_LIFT_EM = 0;
+  const BLOOM_STRENGTH = 0.9;
+  const BLOOM_RADIUS_PX = 2.0;
   const BLOOM_LAG_CHARS = 1.6;
   const BLOOM_SPAN_CHARS = 3.5;
-  const REST_GLOW = 0.45;
+  const REST_GLOW = 0.22;
 
   const BACKING_LEAD_IN = 0.35;
   const BACKING_TAIL = 0.60;
@@ -481,12 +481,11 @@
     const bloomR = BLOOM_RADIUS_PX * bloomScale;
 
     if (!frame.timed) {
-      const dy = DROP_EM * fontSize * (1 - frame.wholeRise) * waveAmp;
-      wrapEl.style.transform = Math.abs(dy) > 0.04 ? `translate3d(0, ${dy.toFixed(2)}px, 0)` : "";
+      wrapEl.style.transform = "";
       if (restVal > 0.02) {
-        const a1 = (restVal * 0.42).toFixed(3);
-        const a2 = (restVal * 0.2).toFixed(3);
-        wrapEl.style.textShadow = `0 0 ${(bloomR * 2.2).toFixed(1)}px rgba(255,255,255,${a1}), 0 0 ${(bloomR * 5.2).toFixed(1)}px rgba(255,255,255,${a2})`;
+        const a1 = (restVal * 0.36).toFixed(3);
+        const a2 = (restVal * 0.16).toFixed(3);
+        wrapEl.style.textShadow = `0 2px 12px rgba(0,0,0,0.36), 0 0 ${(bloomR * 2.0).toFixed(1)}px rgba(255,255,255,${a1}), 0 0 ${(bloomR * 4.5).toFixed(1)}px rgba(255,255,255,${a2})`;
       } else {
         wrapEl.style.textShadow = "";
       }
@@ -512,19 +511,11 @@
       for (let ci = 0; ci < chEls.length; ci++) {
         const el = chEls[ci];
         const cell = mem.cells[w.cellOffset + ci];
-        const swell = cell.swell < 0.002 ? 0 : cell.swell;
         const lit = clamp((head + SOFT - ci) / (2 * SOFT), 0, 1);
         const litEnd = clamp((head + SOFT - (ci + 1)) / (2 * SOFT), 0, 1);
 
-        const sc = 1 + HELD_ZOOM * swell;
-        const dx = (ci + 0.5 - letters * 0.5) * (fontSize * 0.30) * HELD_ZOOM * meanSwell;
-        const dy = DROP_EM * fontSize * waveAmp * (1 - cell.rise) - HELD_LIFT_EM * fontSize * swell;
-
-        if (Math.abs(dx) > 0.03 || Math.abs(dy) > 0.03 || Math.abs(sc - 1) > 0.0008) {
-          el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
-        } else {
-          el.style.transform = "";
-        }
+        // No vertical lift/zoom when singing — smoothly illuminate to crisp white only
+        el.style.transform = "";
 
         let isPartial = false;
         if (lit <= 0.001) {
@@ -560,17 +551,17 @@
         }
 
         if (gain > 0.02) {
-          const mult = opts.highBloom ? 1.25 : 1.0;
-          const a1 = clamp(gain * 0.34 * mult, 0, 0.85).toFixed(3);
-          const a2 = clamp(gain * 0.17 * mult, 0, 0.55).toFixed(3);
-          const r1 = (bloomR * (2.2 + gain * 1.4)).toFixed(1);
-          const r2 = (bloomR * (4.8 + gain * 2.8)).toFixed(1);
+          const mult = opts.highBloom ? 1.1 : 0.85;
+          const a1 = clamp(gain * 0.22 * mult, 0, 0.5).toFixed(3);
+          const a2 = clamp(gain * 0.10 * mult, 0, 0.26).toFixed(3);
+          const r1 = (bloomR * (1.8 + gain * 1.0)).toFixed(1);
+          const r2 = (bloomR * (3.4 + gain * 1.8)).toFixed(1);
           if (isPartial) {
             el.style.textShadow = "";
             el.style.filter = `drop-shadow(0 0 ${r1}px rgba(255,255,255,${a1}))`;
           } else {
             el.style.filter = "";
-            el.style.textShadow = `0 0 ${r1}px rgba(255,255,255,${a1}), 0 0 ${r2}px rgba(255,255,255,${a2})`;
+            el.style.textShadow = `0 2px 12px rgba(0,0,0,0.36), 0 0 ${r1}px rgba(255,255,255,${a1}), 0 0 ${r2}px rgba(255,255,255,${a2})`;
           }
         } else {
           el.style.textShadow = "";
@@ -905,8 +896,9 @@
 
         row.el.classList.toggle("active", d === 0);
         row.el.style.opacity = alpha.toFixed(3);
-        row.el.style.transform = `translate3d(0, ${yShift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        row.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
+        const settled = Math.abs(yShift) < 0.05 && Math.abs(scale - 1) < 0.0005;
+        row.el.style.transform = settled ? "" : `translate3d(0, ${yShift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        row.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
 
         if (stayKaraoke) {
           const frame = stepKaraokeMotion(row.leadMem, playTime, wordSynced, d === 0, waveAmp, dt, animate);

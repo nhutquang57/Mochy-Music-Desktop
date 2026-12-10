@@ -1,6 +1,8 @@
+use crate::animated_art::{self, AnimatedCoverInfo};
 use crate::library::{AppSettings, LibrarySnapshot};
 use crate::palette::{self, Palette};
 use crate::state::{AppState, InitData, StorageStatsView};
+use crate::youtube::models::SongItem;
 use base64::Engine as _;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -166,6 +168,15 @@ pub async fn cover_palette(
         state.palettes.put(url, p.clone());
     }
     Ok(palette)
+}
+
+#[tauri::command]
+pub async fn animated_cover(
+    state: State<'_, AppState>,
+    song: SongItem,
+) -> Result<Option<AnimatedCoverInfo>, String> {
+    let data_dir = state.library.data_dir();
+    Ok(animated_art::resolve_song_animated_cover(&state.innertube.http, &data_dir, &song).await)
 }
 
 #[tauri::command]

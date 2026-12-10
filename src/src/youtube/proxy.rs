@@ -1,3 +1,4 @@
+use crate::animated_art;
 use crate::downloads::DownloadManager;
 use crate::link::http::{write_response, Response};
 use crate::link::LinkHub;
@@ -15,6 +16,7 @@ pub struct ProxyContext {
     pub local: Arc<LocalMusic>,
     pub link: Arc<LinkHub>,
     pub downloads: Arc<DownloadManager>,
+    pub data_dir: PathBuf,
 }
 
 pub async fn start_proxy(ctx: ProxyContext) -> u16 {
@@ -95,6 +97,19 @@ async fn handle_connection(
     if let Some(id) = bare.strip_prefix("/download-art/") {
         let response = match ctx.downloads.art(id).await {
             Some((bytes, mime)) => Response::bytes(bytes, &mime).with_header("Cache-Control", "public, max-age=86400"),
+            None => Response::status(404, ""),
+        };
+        write_response(&mut socket, response, is_head).await?;
+        return Ok(());
+    }
+
+    if let Some(id) = bare.strip_prefix("/animated-cover/") {
+        let response = match animated_art::cached_clip(&ctx.data_dir, id) {
+            Some(path) => {
+                let bytes = path.metadata().map(|m| m.len()).unwrap_or(0);
+                Response::ranged_file(range_header.as_deref(), path, bytes, "video/mp4")
+                    .with_header("Cache-Control", "public, max-age=86400")
+            }
             None => Response::status(404, ""),
         };
         write_response(&mut socket, response, is_head).await?;

@@ -16,7 +16,8 @@
         skipTimeoutSec: 6
       },
       nowPlaying: {
-        lyricsHighBloom: true
+        lyricsHighBloom: true,
+        showRomaji: true
       },
       behaviour: {
         disableSettingDescriptions: false,
@@ -98,11 +99,10 @@
   const CATEGORIES = [
     { id: "audio_lab", title: "Audio Lab", icon: "eq", sub: "EQ, FX Mixer, Liveprog, Meter" },
     { id: "playback", title: "Playback", icon: "play", sub: "Queue, loudness, MixIt, skip silence" },
-    { id: "now_playing", title: "Now playing", icon: "lyrics", sub: "Player styles, lyrics glow & translation" },
+    { id: "now_playing", title: "Now playing", icon: "lyrics", sub: "Transitions, lyrics glow & romaji" },
     { id: "behaviour", title: "App behaviour", icon: "tune", sub: "Offline mode, explicit filter" },
     { id: "customisation", title: "Customisation", icon: "palette", sub: "Rounding, fonts, transitions, glass" },
-    { id: "modules", title: "Modules", icon: "puzzle", sub: "Liquid Glass, themes & script modules", gapBefore: true },
-    { id: "storage", title: "Storage", icon: "storage", sub: "Usage, downloads, cache, backup" },
+    { id: "storage", title: "Storage", icon: "storage", sub: "Usage, downloads, cache, backup", gapBefore: true },
     { id: "local", title: "Local music", icon: "folder", sub: "Music folders, rescan" },
     { id: "integrations", title: "Account & Integrations", icon: "puzzle", sub: "YouTube Music, Discord RPC, ListenBrainz" }
   ];
@@ -119,13 +119,11 @@
     { cat: "playback", title: "Keep shuffle on", kw: "persistent shuffle across queues" },
     { cat: "playback", title: "Skip Silence", kw: "trim quiet gaps silence detector" },
     { cat: "playback", title: "Even out songs", kw: "normalize normalise loudness volume level replaygain" },
-    { cat: "now_playing", title: "Player Styles Studio (4 Styles)", kw: "flagship classic poster lyrics" },
-    { cat: "now_playing", title: "Lyrics text size, blur, glow & translation", kw: "blur glow bloom size translate" },
+    { cat: "now_playing", title: "Lyrics text size, romaji, blur, glow & translation", kw: "blur glow bloom size translate romaji" },
     { cat: "behaviour", title: "Offline Mode", kw: "offline downloads local tracks" },
     { cat: "behaviour", title: "Hide explicit songs on Home", kw: "explicit clean filter" },
     { cat: "customisation", title: "Cover rounding & Typeface (Font Customizer)", kw: "corner radius px typeface font family typography display weight letter spacing tracking" },
     { cat: "customisation", title: "Animation speed & Transition curves", kw: "spring bezier speed glass blur motion ambient" },
-    { cat: "modules", title: "Look & Script Modules (Liquid Glass)", kw: "liquid glass oled sakura cyber zip manifest theme" },
     { cat: "storage", title: "Storage breakdown & clear cache", kw: "cache clear usage backup json" },
     { cat: "local", title: "Local music folders & Rescan", kw: "flac mp3 wav shared folders" },
     { cat: "integrations", title: "YouTube Music Account, Discord RPC & ListenBrainz", kw: "youtube google login sign in discord rpc spotify status scrobble listenbrainz lyrics provider diagnostics" }
@@ -937,19 +935,11 @@
 
   function renderNowPlayingHtml(settings, prefs, hideDesc) {
     const np = prefs.nowPlaying;
-    const ps = prefs.playerStyle || { active: "flagship" };
     return `
       <div class="ms-pane-head"><h3 class="ms-pane-title">Now playing</h3></div>
 
-      <div class="ms-section-title">Player Style & Transitions</div>
+      <div class="ms-section-title">Transitions</div>
       <div class="ms-card-group">
-        <div class="ms-row">
-          <div class="ms-row-text">
-            <div class="ms-row-title">Player Style Studio (4 Styles)</div>
-            <div class="ms-row-desc">Active: <b>${esc((ps.active || "flagship").toUpperCase())}</b> — Flagship, Classic, Poster, Lyrics</div>
-          </div>
-          <button class="ms-action-btn primary" id="np-open-studio">Open Studio</button>
-        </div>
         <div class="ms-row">
           <div class="ms-row-text">
             <div class="ms-row-title">MixIt Transition Editor</div>
@@ -961,7 +951,8 @@
 
       <div class="ms-section-title">Lyrics</div>
       <div class="ms-card-group">
-        ${sliderRowHtml("np-lyr-size", "Text size", "Scale lyrics font size across right pane & full player", `${Math.round((settings.lyricsSize || 1) * 100)}%`, { min: 0.8, max: 1.35, step: 0.05, value: settings.lyricsSize || 1 }, hideDesc)}
+        ${sliderRowHtml("np-lyr-size", "Text size", "Scale lyrics font size across right pane & full player", `${Math.round((settings.lyricsSize || 1) * 100)}%`, { min: 0.8, max: 1.6, step: 0.05, value: settings.lyricsSize || 1 }, hideDesc)}
+        ${toggleRowHtml("np-lyr-romaji", "Show romaji & pronunciation", "Display word-aligned romaji and pronunciation under Japanese/CJK lyrics", np.showRomaji !== false, hideDesc)}
         ${toggleRowHtml("np-lyr-blur", "Distance blur on inactive lines", "Apple Music-style progressive blur away from active line", settings.lyricsBlur !== false, hideDesc)}
         ${toggleRowHtml("np-lyr-glow", "High quality bloom", "Extra soft bloom glow on held notes", !!np.lyricsHighBloom, hideDesc)}
         ${selectRowHtml("bh-tr-lang", "Lyrics translation language", "Target language when clicking Translate on synced lyrics", [
@@ -2043,15 +2034,12 @@
     bindToggle("pb-dont-skip", () => !!getPb().dontSkipOnFailure, (v) => (getPb().dontSkipOnFailure = v));
     bindSlider("pb-skip-timeout", (v) => `${Math.round(v)} s`, (v) => (getPb().skipTimeoutSec = Math.round(v)));
 
-    document.getElementById("np-open-studio")?.addEventListener("click", () => {
-      closeSettings();
-      window.MochyPlayerStyles?.openStudio(ctx);
-    });
     document.getElementById("np-open-mixit")?.addEventListener("click", () => {
       closeSettings();
       window.MochyFeatures?.openMixItModal(ctx);
     });
     bindSlider("np-lyr-size", (v) => `${Math.round(v * 100)}%`, (v) => (getS().lyricsSize = v));
+    bindToggle("np-lyr-romaji", () => getNp().showRomaji !== false, (v) => (getNp().showRomaji = v));
     bindToggle("np-lyr-blur", () => getS().lyricsBlur !== false, (v) => (getS().lyricsBlur = v));
     bindToggle("np-lyr-glow", () => !!getNp().lyricsHighBloom, (v) => { getNp().lyricsHighBloom = v; getS().lyricsGlow = v; });
     bindSelect("bh-tr-lang", (v) => (getBh().translateLang = v));

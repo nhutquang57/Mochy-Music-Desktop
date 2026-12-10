@@ -1,5 +1,6 @@
 use crate::lyrics::models::{Lyrics, LyricsCandidate, LyricsOutcome, LyricsProvider, LyricsQuery};
 use crate::lyrics::parser::LyricsParser;
+use crate::lyrics::romanize;
 use crate::state::AppState;
 use crate::youtube::models::SongItem;
 use tauri::State;
@@ -32,6 +33,7 @@ pub async fn lyrics_get(
         if let Some(raw) = state.local.sidecar_lyrics(&song.id).await {
             if let Some(mut lyrics) = LyricsParser::parse(&raw, LyricsProvider::LrcLib) {
                 lyrics.provider_name = "Lyrics file".into();
+                romanize::populate_romanisation(&mut lyrics).await;
                 return Ok(LyricsOutcome {
                     best: Some(lyrics),
                     candidates: Vec::new(),
@@ -42,7 +44,11 @@ pub async fn lyrics_get(
     let settings = state.library.get_settings().await;
     let enabled = providers_for(&song, settings.ordered_enabled_providers());
     let query = LyricsQuery::from_song(&song, duration, lyrics_browse_id);
-    Ok(state.lyrics.lyrics(query, &enabled).await)
+    let mut outcome = state.lyrics.lyrics(query, &enabled).await;
+    if let Some(ref mut best) = outcome.best {
+        romanize::populate_romanisation(best).await;
+    }
+    Ok(outcome)
 }
 
 #[tauri::command]
@@ -62,10 +68,11 @@ pub async fn lyrics_all_candidates(
 pub async fn lyrics_choose(
     state: State<'_, AppState>,
     video_id: String,
-    lyrics: Lyrics,
-) -> Result<(), String> {
-    state.lyrics.choose(lyrics, &video_id).await;
-    Ok(())
+    mut lyrics: Lyrics,
+) -> Result<Lyrics, String> {
+    romanize::populate_romanisation(&mut lyrics).await;
+    state.lyrics.choose(lyrics.clone(), &video_id).await;
+    Ok(lyrics)
 }
 
 #[tauri::command]

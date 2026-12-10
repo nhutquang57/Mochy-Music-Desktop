@@ -1,14 +1,23 @@
 use super::http::LyricsHTTP;
-use super::matching::{best_match, parse_lrc_lines, LyricsMatch, TimedLine, TrackCandidate};
+use super::matching::{best_match, best_match_tol, parse_lrc_lines, LyricsMatch, TimedLine, TrackCandidate};
 use crate::lyrics::models::LyricsQuery;
 use base64::Engine;
 use regex::Regex;
 use serde_json::json;
 use std::sync::OnceLock;
 
-pub async fn netease_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
-    let clean_title = LyricsMatch::clean_title(&query.title);
-    let s = format!("{} {}", clean_title, query.first_artist);
+async fn netease_search_id(
+    http: &LyricsHTTP,
+    title: &str,
+    artist: &str,
+    duration: i64,
+    tol: i64,
+) -> Option<i64> {
+    let s = if artist.is_empty() {
+        title.to_string()
+    } else {
+        format!("{} {}", title, artist)
+    };
     let search = http
         .get_json(
             "https://music.163.com/api/search/get",
@@ -50,7 +59,18 @@ pub async fn netease_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<St
             })
         })
         .collect();
-    let song_id = best_match(&candidates, &clean_title, &query.artist, query.duration)?;
+    best_match_tol(&candidates, title, artist, duration, tol)
+}
+
+pub async fn netease_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+    let clean_title = LyricsMatch::clean_title(&query.title);
+    let mut song_id = netease_search_id(http, &clean_title, &query.first_artist, query.duration, 8).await;
+    if song_id.is_none() {
+        if let Some((orig_title, orig_artist)) = LyricsMatch::cover_fallback(&query.title, &query.artist) {
+            song_id = netease_search_id(http, &orig_title, &orig_artist, query.duration, 14).await;
+        }
+    }
+    let song_id = song_id?;
     let id_str = song_id.to_string();
     let response = http
         .get_json(

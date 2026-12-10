@@ -106,6 +106,60 @@
     } catch (_) {}
   }
 
+  const LIQUID_GLASS_SELECTOR = [
+    ".top-player-pill",
+    ".glass-pill",
+    ".sidebar",
+    ".right-pane",
+    ".popover-card",
+    ".context-menu",
+    ".settings-card",
+    ".mochy-dialog",
+    ".studio-modal",
+    ".fp-flagship-tools",
+    ".fp-corner-disc",
+    ".fp-style-chip",
+    ".lyrics-switch-btn",
+    ".corner-toggle-btn",
+    ".back-button",
+    ".win-linux-controls"
+  ].join(", ");
+
+  let lgTrackingActive = false;
+  let lgRafPending = false;
+  let lgLastX = 0;
+  let lgLastY = 0;
+  let lgLastTarget = null;
+
+  function onLiquidGlassMove(ev) {
+    lgLastX = ev.clientX;
+    lgLastY = ev.clientY;
+    lgLastTarget = ev.target;
+    if (lgRafPending) return;
+    lgRafPending = true;
+    requestAnimationFrame(() => {
+      lgRafPending = false;
+      const el = lgLastTarget?.closest?.(LIQUID_GLASS_SELECTOR);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const px = Math.max(0, Math.min(100, ((lgLastX - rect.left) / rect.width) * 100));
+      const py = Math.max(0, Math.min(100, ((lgLastY - rect.top) / rect.height) * 100));
+      el.style.setProperty("--lg-x", `${px.toFixed(1)}%`);
+      el.style.setProperty("--lg-y", `${py.toFixed(1)}%`);
+    });
+  }
+
+  function setLiquidGlassTracking(enabled) {
+    if (enabled && !lgTrackingActive) {
+      document.addEventListener("pointermove", onLiquidGlassMove, { passive: true });
+      lgTrackingActive = true;
+    } else if (!enabled && lgTrackingActive) {
+      document.removeEventListener("pointermove", onLiquidGlassMove);
+      lgTrackingActive = false;
+    }
+  }
+
   function applyActiveModules(mods) {
     activeModules = mods || [];
     const root = document.getElementById("app");
@@ -121,15 +175,18 @@
       }
     }
     let css = "";
+    let hasLiquidGlass = false;
     for (const m of activeModules) {
       if (!m.enabled) continue;
       if (root) {
         const slug = m.id.replace(/^builtin-/, "");
         root.classList.add(`mod-${slug}`);
+        if (slug === "liquid-glass") hasLiquidGlass = true;
       }
       if (m.css) css += `\n${m.css}\n`;
     }
     styleEl.textContent = css;
+    setLiquidGlassTracking(hasLiquidGlass);
   }
 
   async function renderProfileRoute(container, ctx) {
@@ -274,9 +331,7 @@
         </div>
 
         <div class="mp-quick-links">
-          <button class="mp-qbtn" id="mp-q-styles">${I.palette}<span>Player Styles (9)</span></button>
           <button class="mp-qbtn" id="mp-q-audiolab">${I.sliders}<span>Audio Lab & Mixer</span></button>
-          <button class="mp-qbtn" id="mp-q-modules">${I.layers}<span>Modules & Themes</span></button>
           <button class="mp-qbtn" id="mp-q-import">${I.plus}<span>Import Playlists</span></button>
           <button class="mp-qbtn" id="mp-q-downloads">${I.download}<span>Offline Downloads (${downloadedList.length})</span></button>
           <button class="mp-qbtn" id="mp-q-onboard">${I.sparkles}<span>Welcome Setup</span></button>
@@ -329,9 +384,7 @@
 
     container.querySelector("#mp-open-stats").onclick = () => ctx.pushRoute({ type: "stats" });
     container.querySelector("#mp-about-btn").onclick = () => openAboutAppModal(ctx);
-    container.querySelector("#mp-q-styles").onclick = () => window.MochyPlayerStyles?.openStudio(ctx);
     container.querySelector("#mp-q-audiolab").onclick = () => ctx.openSettings("audio_lab");
-    container.querySelector("#mp-q-modules").onclick = () => ctx.openSettings("modules");
     container.querySelector("#mp-q-import").onclick = () => openImporterModal(ctx);
     container.querySelector("#mp-q-downloads").onclick = () => ctx.pushRoute({ type: "downloads" });
     container.querySelector("#mp-q-onboard").onclick = () => openOnboardingModal(ctx);

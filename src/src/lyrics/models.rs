@@ -21,6 +21,14 @@ pub struct BackingVocal {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Ruby {
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LyricLine {
     pub id: usize,
     pub time: f64,
@@ -32,6 +40,8 @@ pub struct LyricLine {
     pub sub_line: Option<String>,
     pub is_opposite_voice: bool,
     pub is_group_voice: bool,
+    #[serde(default)]
+    pub ruby: Vec<Ruby>,
 }
 
 impl LyricLine {
@@ -58,6 +68,7 @@ impl LyricLine {
             sub_line,
             is_opposite_voice,
             is_group_voice,
+            ruby: Vec::new(),
         }
     }
 }
@@ -91,8 +102,9 @@ impl LyricsSync {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum LyricsProvider {
     BetterLyrics,
+    Unison,
     YouLyPlus,
-    Paxsenix,
+    LrcRed,
     SimpMusic,
     LrcLib,
     Deezer,
@@ -105,10 +117,11 @@ pub enum LyricsProvider {
 }
 
 impl LyricsProvider {
-    pub const DEFAULT_ORDER: [LyricsProvider; 12] = [
+    pub const DEFAULT_ORDER: [LyricsProvider; 13] = [
         LyricsProvider::BetterLyrics,
+        LyricsProvider::Unison,
         LyricsProvider::YouLyPlus,
-        LyricsProvider::Paxsenix,
+        LyricsProvider::LrcRed,
         LyricsProvider::SimpMusic,
         LyricsProvider::LrcLib,
         LyricsProvider::Deezer,
@@ -123,8 +136,9 @@ impl LyricsProvider {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::BetterLyrics => "BetterLyrics",
+            Self::Unison => "Unison",
             Self::YouLyPlus => "YouLyPlus",
-            Self::Paxsenix => "Paxsenix",
+            Self::LrcRed => "LrcRed",
             Self::SimpMusic => "SimpMusic",
             Self::LrcLib => "LrcLib",
             Self::Deezer => "Deezer",
@@ -140,8 +154,9 @@ impl LyricsProvider {
     pub fn from_str(s: &str) -> Option<Self> {
         match s.trim() {
             "BetterLyrics" => Some(Self::BetterLyrics),
+            "Unison" => Some(Self::Unison),
             "YouLyPlus" => Some(Self::YouLyPlus),
-            "Paxsenix" => Some(Self::Paxsenix),
+            "LrcRed" => Some(Self::LrcRed),
             "SimpMusic" => Some(Self::SimpMusic),
             "LrcLib" => Some(Self::LrcLib),
             "Deezer" => Some(Self::Deezer),
@@ -158,8 +173,9 @@ impl LyricsProvider {
     pub fn display_name(&self) -> &'static str {
         match self {
             Self::BetterLyrics => "Apple Music",
+            Self::Unison => "Unison",
             Self::YouLyPlus => "YouLyPlus",
-            Self::Paxsenix => "PaxSenix",
+            Self::LrcRed => "lrc.red",
             Self::SimpMusic => "SimpMusic",
             Self::LrcLib => "LrcLib",
             Self::Deezer => "Deezer",
@@ -175,14 +191,15 @@ impl LyricsProvider {
     pub fn detail(&self) -> &'static str {
         match self {
             Self::BetterLyrics => "Word by word, with duets and backing vocals",
+            Self::Unison => "Community lyrics from Better Lyrics, matched to the video",
             Self::YouLyPlus => "Word by word from LyricsPlus",
-            Self::Paxsenix => "Apple Music lyrics through PaxSenix",
+            Self::LrcRed => "Apple-style word timing from lrc.red",
             Self::SimpMusic => "Matched to the exact YouTube video",
             Self::LrcLib => "Free, community synced lyrics",
             Self::Deezer => "Deezer's own synced lyrics",
             Self::YouTubeSubtitle => "The subtitles uploaded with the video",
             Self::YouTubeMusic => "YouTube Music's plain lyrics",
-            Self::NetEase => "Best for Chinese songs, often word by word",
+            Self::NetEase => "Word by word & synced lyrics (JP/CN/Global)",
             Self::QQMusic => "Best for Chinese songs",
             Self::Kugou => "Best for Chinese songs",
             Self::YouTubeCaptions => "Speech recognition, only when nothing else has lyrics",
@@ -345,5 +362,34 @@ impl Script {
             return Self::Kana;
         }
         top_script
+    }
+
+    /// Detects the likely native language script from song metadata (title + artist + album).
+    /// Even when a Japanese song has an English title like "give it back (Cö shu Nie) / ダズビー COVER",
+    /// the presence of Hiragana/Katakana unambiguously identifies it as Japanese (Script::Kana).
+    pub fn metadata_hint(text: &str) -> Option<Self> {
+        let mut counts: HashMap<Script, usize> = HashMap::new();
+        for c in text.chars() {
+            if let Some(s) = Self::of_char(c) {
+                *counts.entry(s).or_insert(0) += 1;
+            }
+        }
+        let kana = counts.get(&Self::Kana).copied().unwrap_or(0);
+        if kana >= 2 || (kana >= 1 && counts.get(&Self::Han).copied().unwrap_or(0) >= 1) {
+            return Some(Self::Kana);
+        }
+        let dom = Self::dominant(text);
+        if dom.is_native() {
+            return Some(dom);
+        }
+        let hangul = counts.get(&Self::Hangul).copied().unwrap_or(0);
+        if hangul >= 2 {
+            return Some(Self::Hangul);
+        }
+        let han = counts.get(&Self::Han).copied().unwrap_or(0);
+        if han >= 2 {
+            return Some(Self::Han);
+        }
+        None
     }
 }

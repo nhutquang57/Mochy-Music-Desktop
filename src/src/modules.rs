@@ -76,21 +76,188 @@ impl ModuleRegistry {
                 id: "builtin-liquid-glass".into(),
                 name: "Liquid Glass".into(),
                 author: "Mochy Team".into(),
-                version: "8.5.1".into(),
-                description: "Refractive frosted dual-kawase glass edges, specular rim highlights, and translucent floating bars.".into(),
+                version: "26.0".into(),
+                description: "iPhone iOS 26-inspired optical Liquid Glass: luminous high-clarity translucency, prismatic Fresnel specular rims, capsule pills, and pointer-reactive light sheen.".into(),
                 kind: "look".into(),
                 built_in: true,
                 enabled: true,
                 css: Some(
                     r#"
+/* iPhone / iOS 26 Liquid Glass — luminous translucent capsules & Fresnel rims */
 .app-root.mod-liquid-glass .top-player-pill,
 .app-root.mod-liquid-glass .glass-pill,
+.app-root.mod-liquid-glass .fp-flagship-tools,
+.app-root.mod-liquid-glass .fp-corner-disc,
+.app-root.mod-liquid-glass .fp-style-chip,
+.app-root.mod-liquid-glass .lyrics-switch-btn,
+.app-root.mod-liquid-glass .corner-toggle-btn,
+.app-root.mod-liquid-glass .back-button,
+.app-root.mod-liquid-glass .win-linux-controls {
+  background:
+    radial-gradient(220px circle at var(--lg-x, 26%) var(--lg-y, 12%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 44%, transparent 72%),
+    linear-gradient(158deg, rgba(255, 255, 255, 0.20) 0%, rgba(235, 244, 255, 0.07) 44%, rgba(255, 255, 255, 0.13) 100%),
+    rgba(28, 30, 38, 0.30) !important;
+  backdrop-filter: blur(26px) saturate(215%) contrast(1.06) brightness(1.10) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(215%) contrast(1.06) brightness(1.10) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow:
+    inset 0 1.25px 0.5px rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 1px 0 0 rgba(204, 232, 255, 0.24),
+    inset -1px 0 0 rgba(226, 210, 255, 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.22) !important;
+}
+
+.app-root.mod-liquid-glass .top-player-pill {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+.app-root.mod-liquid-glass .win-linux-controls {
+  border-radius: 999px !important;
+  padding: 2px 4px !important;
+  height: 34px !important;
+}
+.app-root.mod-liquid-glass .win-linux-controls button {
+  width: 30px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+}
+.app-root.mod-liquid-glass .top-player-pill .top-seek-bar {
+  left: 20px !important;
+  right: 20px !important;
+  bottom: 2px !important;
+  border-radius: 999px !important;
+}
+.app-root.mod-liquid-glass .fp-flagship-tools,
+.app-root.mod-liquid-glass .fp-corner-disc,
+.app-root.mod-liquid-glass .fp-style-chip,
+.app-root.mod-liquid-glass .lyrics-switch-btn,
+.app-root.mod-liquid-glass .corner-toggle-btn {
+  position: relative;
+}
+.app-root.mod-liquid-glass .fp-corner-vol-pill:hover,
+.app-root.mod-liquid-glass .fp-corner-vol-pill:focus-within {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)),
+    rgba(24, 26, 34, 0.34) !important;
+  backdrop-filter: blur(26px) saturate(215%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 12px 30px rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Prismatic convex Fresnel catchlight rim on glass surfaces */
+.app-root.mod-liquid-glass .top-player-pill::before,
+.app-root.mod-liquid-glass .glass-pill::before,
+.app-root.mod-liquid-glass .sidebar::before,
+.app-root.mod-liquid-glass .popover-card::before,
+.app-root.mod-liquid-glass .context-menu::before,
+.app-root.mod-liquid-glass .settings-card::before,
+.app-root.mod-liquid-glass .mochy-dialog::before,
+.app-root.mod-liquid-glass .studio-modal::before,
+.app-root.mod-liquid-glass .fp-corner-disc::before,
+.app-root.mod-liquid-glass .fp-flagship-tools::before,
+.app-root.mod-liquid-glass .fp-style-chip::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(202, 232, 255, 0.38) 22%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(222, 206, 255, 0.28) 78%,
+    rgba(255, 255, 255, 0.54) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Frosted optical panels & squircle sheets (high readability + rich refraction) */
+.app-root.mod-liquid-glass .sidebar,
+.app-root.mod-liquid-glass .right-pane,
 .app-root.mod-liquid-glass .popover-card,
+.app-root.mod-liquid-glass .context-menu,
+.app-root.mod-liquid-glass .settings-card,
+.app-root.mod-liquid-glass .mochy-dialog,
+.app-root.mod-liquid-glass .studio-modal {
+  background:
+    radial-gradient(360px circle at var(--lg-x, 18%) var(--lg-y, 8%), rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 48%, transparent 74%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(232, 242, 255, 0.04) 45%, rgba(255, 255, 255, 0.08) 100%),
+    rgba(18, 20, 28, 0.56) !important;
+  backdrop-filter: blur(34px) saturate(210%) contrast(1.05) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(210%) contrast(1.05) brightness(1.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow:
+    inset 0 1.25px 0.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.10),
+    0 24px 64px rgba(0, 0, 0, 0.56) !important;
+}
+.app-root.mod-liquid-glass .sidebar {
+  border-radius: 26px !important;
+}
+.app-root.mod-liquid-glass .popover-card,
+.app-root.mod-liquid-glass .context-menu {
+  border-radius: 22px !important;
+}
 .app-root.mod-liquid-glass .settings-card {
-  background: linear-gradient(145deg, rgba(24,26,35,0.82), rgba(14,15,21,0.78)) !important;
-  backdrop-filter: blur(36px) saturate(185%) !important;
-  border: 1px solid rgba(255,255,255,0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), 0 20px 50px rgba(0,0,0,0.62) !important;
+  border-radius: 40px !important;
+}
+
+/* Inner glass cards, active pills & iOS 26 glass toggle switches */
+.app-root.mod-liquid-glass .ms-card-group,
+.app-root.mod-liquid-glass .alab-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.035)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.24) !important;
+}
+.app-root.mod-liquid-glass .sp-active-pill,
+.app-root.mod-liquid-glass .nav-item.active,
+.app-root.mod-liquid-glass .ms-chip.active,
+.app-root.mod-liquid-glass .cat-pill.active {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.11)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(0, 0, 0, 0.26) !important;
+}
+.app-root.mod-liquid-glass .toggle-switch {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+.app-root.mod-liquid-glass .toggle-switch.on {
+  background: linear-gradient(180deg, rgba(64, 218, 108, 0.88), rgba(40, 186, 84, 0.86)) !important;
+  border-color: rgba(182, 255, 202, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 16px rgba(52, 199, 89, 0.34) !important;
+}
+
+/* Refractive tactile hover shimmer */
+.app-root.mod-liquid-glass .glass-pill:hover,
+.app-root.mod-liquid-glass .fp-corner-disc:hover,
+.app-root.mod-liquid-glass .fp-style-chip:hover,
+.app-root.mod-liquid-glass .lyrics-switch-btn:hover,
+.app-root.mod-liquid-glass .corner-toggle-btn:hover,
+.app-root.mod-liquid-glass .back-button:hover {
+  backdrop-filter: blur(28px) saturate(235%) contrast(1.08) brightness(1.16) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(235%) contrast(1.08) brightness(1.16) !important;
+  border-color: rgba(255, 255, 255, 0.42) !important;
+}
+
+/* Graceful fallback when blur is disabled in settings */
+.app-root.mod-liquid-glass.no-blur .top-player-pill,
+.app-root.mod-liquid-glass.no-blur .glass-pill,
+.app-root.mod-liquid-glass.no-blur .sidebar,
+.app-root.mod-liquid-glass.no-blur .right-pane,
+.app-root.mod-liquid-glass.no-blur .popover-card,
+.app-root.mod-liquid-glass.no-blur .context-menu,
+.app-root.mod-liquid-glass.no-blur .settings-card {
+  background: rgba(22, 24, 30, 0.94) !important;
 }
 "#
                     .into(),
@@ -99,7 +266,7 @@ impl ModuleRegistry {
                 script: None,
                 has_code: false,
                 permissions: vec!["Look / CSS only (zero network)".into()],
-                preview_colors: vec!["#93c5fd".into(), "#c4b5fd".into(), "#1e1b4b".into()],
+                preview_colors: vec!["#e0f2fe".into(), "#ddd6fe".into(), "#38bdf8".into()],
             },
             MochyModule {
                 id: "builtin-oled-obsidian".into(),

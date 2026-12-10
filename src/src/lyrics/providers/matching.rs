@@ -29,6 +29,75 @@ impl LyricsMatch {
         cleaned.trim().to_string()
     }
 
+    /// Detects cover/utaite YouTube titles like:
+    ///   "give it back (Cö shu Nie) / ダズビー COVER"
+    ///   "アイドル / YOASOBI (Cover)"
+    ///   "Song Name【歌ってみた】"
+    /// and returns `(core_title, original_artist_hint)` so providers can find the original
+    /// Japanese lyrics when searching the full YouTube cover title returns nothing.
+    pub fn cover_fallback(title: &str, artist: &str) -> Option<(String, String)> {
+        static COVER_MARKER_RE: OnceLock<Regex> = OnceLock::new();
+        static SLASH_TAIL_RE: OnceLock<Regex> = OnceLock::new();
+        static PAREN_ARTIST_RE: OnceLock<Regex> = OnceLock::new();
+        static COVER_TAG_RE: OnceLock<Regex> = OnceLock::new();
+
+        let cover_marker = COVER_MARKER_RE.get_or_init(|| {
+            Regex::new(r"(?i)(cover|カバー|歌ってみた|utattemita|covered\s+by|翻唱|翻自)").unwrap()
+        });
+        let slash_tail = SLASH_TAIL_RE.get_or_init(|| Regex::new(r"\s*[/／]\s*.*$").unwrap());
+        let paren_artist =
+            PAREN_ARTIST_RE.get_or_init(|| Regex::new(r"[（(]([^()（）]{1,48})[)）]").unwrap());
+        let cover_tag = COVER_TAG_RE.get_or_init(|| {
+            Regex::new(r"(?i)\s*[(（\[【][^()（）\[\]【】]*(cover|カバー|歌ってみた|utattemita|ver\.?|version|covered\s+by|翻唱|翻自)[^()（）\[\]【】]*[)）\]】]").unwrap()
+        });
+
+        let cleaned = Self::clean_title(title);
+        let is_cover = cover_marker.is_match(&cleaned)
+            || cleaned.contains('/')
+            || cleaned.contains('／');
+        if !is_cover {
+            return None;
+        }
+
+        // First strip explicit cover tags like "(Cover)", "【歌ってみた】"
+        let without_tags = cover_tag.replace_all(&cleaned, "").into_owned();
+        // Strip trailing "/ Artist COVER" or "／ ダズビー COVER"
+        let before_slash = slash_tail.replace(&without_tags, "").trim().to_string();
+
+        let mut orig_artist = String::new();
+        let mut core_title = before_slash.clone();
+
+        // Look for original artist inside parentheses like "give it back (Cö shu Nie)"
+        if let Some(caps) = paren_artist.captures(&before_slash) {
+            let inside = caps.get(1).map(|m| m.as_str().trim()).unwrap_or("");
+            let stripped = paren_artist.replace(&before_slash, "").trim().to_string();
+            if !stripped.is_empty() && !inside.is_empty() && !cover_marker.is_match(inside) {
+                core_title = stripped;
+                orig_artist = inside.to_string();
+            }
+        }
+
+        // Clean stray trailing cover keywords if no slash was used (e.g., "give it back COVER")
+        if let Ok(re) = Regex::new(r"(?i)\s+(cover|カバー|歌ってみた)\s*$") {
+            core_title = re.replace(&core_title, "").trim().to_string();
+        }
+
+        let core_title = core_title.trim().to_string();
+        if core_title.is_empty() {
+            return None;
+        }
+
+        // Avoid redundant fallback if nothing actually changed
+        if Self::normalize(&core_title) == Self::normalize(&cleaned)
+            && (orig_artist.is_empty()
+                || Self::normalize(&orig_artist) == Self::normalize(artist))
+        {
+            return None;
+        }
+
+        Some((core_title, orig_artist))
+    }
+
     pub fn clean_artist(artist: &str) -> String {
         let trimmed = artist.trim();
         let lower = trimmed.to_lowercase();
@@ -118,6 +187,16 @@ pub fn best_match<Ref: Clone>(
     artist: &str,
     duration_sec: i64,
 ) -> Option<Ref> {
+    best_match_tol(candidates, title, artist, duration_sec, 8)
+}
+
+pub fn best_match_tol<Ref: Clone>(
+    candidates: &[TrackCandidate<Ref>],
+    title: &str,
+    artist: &str,
+    duration_sec: i64,
+    max_duration_diff: i64,
+) -> Option<Ref> {
     let wanted_title = LyricsMatch::normalize(title);
     let wanted_artist = LyricsMatch::normalize(artist);
     if wanted_title.is_empty() {
@@ -125,7 +204,7 @@ pub fn best_match<Ref: Clone>(
     }
     let mut best: Option<(Ref, i32)> = None;
     for candidate in candidates {
-        if duration_sec > 0 && (candidate.duration_sec - duration_sec).abs() > 8 {
+        if duration_sec > 0 && (candidate.duration_sec - duration_sec).abs() > max_duration_diff {
             continue;
         }
         let title_score = candidate
@@ -271,4 +350,24 @@ pub fn parse_lrc_lines(lrc: &str) -> Vec<TimedLine> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cover_fallback_extracts_original_title_and_artist() {
+        let res = LyricsMatch::cover_fallback("give it back (Cö shu Nie) / ダズビー COVER", "DAZBEE");
+        assert_eq!(
+            res,
+            Some(("give it back".to_string(), "Cö shu Nie".to_string()))
+        );
+    }
+
+    #[test]
+    fn cover_fallback_returns_none_for_regular_track() {
+        let res = LyricsMatch::cover_fallback("give it back", "Cö shu Nie");
+        assert_eq!(res, None);
+    }
 }

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod animated_art;
 mod auth;
 mod commands;
 mod downloads;
@@ -63,6 +64,7 @@ fn main() {
         local: local.clone(),
         link: link.clone(),
         downloads: downloads.clone(),
+        data_dir: data_dir.clone(),
     };
     let local_for_setup = local.clone();
     let library_for_setup = library.clone();
@@ -106,6 +108,7 @@ fn main() {
             commands::app::export_user_data,
             commands::app::import_user_data,
             commands::app::cover_palette,
+            commands::app::animated_cover,
             commands::app::save_png_data_url,
             commands::youtube::yt_home,
             commands::youtube::yt_home_continuation,

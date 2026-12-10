@@ -1,25 +1,37 @@
-use super::http::LyricsHTTP;
-use super::matching::{best_match, LyricsMatch, TimedLine, TrackCandidate};
+use super::http::{LyricsHTTP, USER_AGENT};
+use super::matching::{best_match_tol, LyricsMatch, TimedLine, TrackCandidate};
 use crate::lyrics::models::{LyricsQuery, Script};
 use crate::lyrics::ttml::TTMLParser;
 use crate::youtube::json::Json;
 use serde_json::json;
 use std::sync::Arc;
+use std::time::Duration;
 
-pub async fn better_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
-    let clean_title = LyricsMatch::clean_title(&query.title);
-    let dur_str = if query.duration > 0 {
-        Some(query.duration.to_string())
+fn is_youtube_id(id: &str) -> bool {
+    id.len() == 11
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+async fn better_lyrics_once(
+    http: &LyricsHTTP,
+    title: &str,
+    artist: &str,
+    duration: i64,
+    album: Option<&str>,
+) -> Option<String> {
+    let dur_str = if duration > 0 {
+        Some(duration.to_string())
     } else {
         None
     };
-    let album = query.album.as_deref().filter(|a| !a.is_empty());
     let json = http
         .get_json(
             "https://lyrics-api.boidu.dev/getLyrics",
             &[
-                ("s", Some(&clean_title)),
-                ("a", Some(&query.artist)),
+                ("s", Some(title)),
+                ("a", Some(artist)),
                 ("d", dur_str.as_deref()),
                 ("al", album),
             ],
@@ -32,15 +44,210 @@ pub async fn better_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
     TTMLParser::to_lrc(&ttml)
 }
 
+pub async fn better_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+    let clean_title = LyricsMatch::clean_title(&query.title);
+    let album = query.album.as_deref().filter(|a| !a.is_empty());
+    if let Some(res) = better_lyrics_once(http, &clean_title, &query.artist, query.duration, album).await {
+        return Some(res);
+    }
+    if let Some((orig_title, orig_artist)) = LyricsMatch::cover_fallback(&query.title, &query.artist) {
+        let artist = if orig_artist.is_empty() {
+            query.artist.as_str()
+        } else {
+            orig_artist.as_str()
+        };
+        if let Some(res) = better_lyrics_once(http, &orig_title, artist, query.duration, None).await {
+            return Some(res);
+        }
+    }
+    None
+}
+
+// Unison (BetterLyrics crowdsourced API), matching by video id, song+artist, or cover fallback
+pub async fn unison_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+    const BASE: &str = "https://unison.betterlyrics.org/lyrics";
+    let duration = (query.duration > 0).then(|| query.duration.to_string());
+    let album = query.album.as_deref().filter(|a| !a.is_empty());
+    let lead = query
+        .artist
+        .split([',', '&'])
+        .next()
+        .unwrap_or("")
+        .split(" feat.")
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let cover = LyricsMatch::cover_fallback(&query.title, &query.artist);
+
+    let mut attempts: Vec<Vec<(&str, Option<&str>)>> = Vec::new();
+    if is_youtube_id(&query.video_id) {
+        attempts.push(vec![("v", Some(query.video_id.as_str()))]);
+    }
+    if !query.title.is_empty() && !query.artist.is_empty() {
+        attempts.push(vec![
+            ("song", Some(&query.title)),
+            ("artist", Some(&query.artist)),
+            ("album", album),
+            ("duration", duration.as_deref()),
+        ]);
+    }
+    if !lead.is_empty() && (lead != query.artist || album.is_some()) {
+        attempts.push(vec![
+            ("song", Some(&query.title)),
+            ("artist", Some(&lead)),
+            ("duration", duration.as_deref()),
+        ]);
+    }
+    if let Some((ref ct, ref ca)) = cover {
+        if !ca.is_empty() {
+            attempts.push(vec![
+                ("song", Some(ct.as_str())),
+                ("artist", Some(ca.as_str())),
+                ("duration", duration.as_deref()),
+            ]);
+        }
+    }
+
+    for params in attempts {
+        let Ok(json) = http.get_json(BASE, &params, &[], 10).await else {
+            continue;
+        };
+        if json.get("success").bool() != Some(true) {
+            continue;
+        }
+        let data = json.get("data");
+        let Some(lyrics) = data
+            .get("lyrics")
+            .string()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+        else {
+            continue;
+        };
+        let ttml = data
+            .get("format")
+            .str()
+            .is_some_and(|f| f.eq_ignore_ascii_case("ttml"))
+            || lyrics.starts_with("<tt");
+        return if ttml {
+            TTMLParser::to_lrc(&lyrics)
+        } else {
+            Some(lyrics)
+        };
+    }
+    None
+}
+
+// lrc.red — Apple Music style word-synced TTML (with cover-title fallback)
+pub async fn lrcred_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+    const BASE: &str = "https://lrc.red";
+    let title = LyricsMatch::clean_title(&query.title);
+    let cover = LyricsMatch::cover_fallback(&query.title, &query.artist);
+
+    let mut searches: Vec<(String, String, String, i64)> = vec![
+        (format!("{title} {}", query.artist), title.clone(), query.artist.clone(), 8),
+        (title.clone(), title.clone(), query.artist.clone(), 8),
+    ];
+    if let Some((ct, ca)) = cover {
+        if !ca.is_empty() {
+            searches.push((format!("{ct} {ca}"), ct.clone(), ca.clone(), 14));
+        }
+        searches.push((ct.clone(), ct, ca, 14));
+    }
+
+    for (search_q, match_title, match_artist, tol) in searches {
+        let Ok(json) = http
+            .get_json(&format!("{BASE}/search.json"), &[("q", Some(&search_q))], &[], 10)
+            .await
+        else {
+            continue;
+        };
+        let candidates: Vec<TrackCandidate<String>> = json
+            .get("hits")
+            .array()
+            .iter()
+            .filter_map(|hit| {
+                Some(TrackCandidate {
+                    titles: vec![hit.get("title").string()?],
+                    artists: vec![hit.get("artist").string().unwrap_or_default()],
+                    duration_sec: hit.get("duration").double().unwrap_or(0.0).round() as i64,
+                    r#ref: hit.get("isrc").string()?,
+                })
+            })
+            .collect();
+        let Some(isrc) = best_match_tol(&candidates, &match_title, &match_artist, query.duration, tol)
+            .filter(|i| !i.is_empty() && i.chars().all(|c| c.is_ascii_alphanumeric()))
+        else {
+            continue;
+        };
+        let Ok(response) = http
+            .client
+            .get(format!("{BASE}/s/{isrc}.ttml"))
+            .header("User-Agent", USER_AGENT)
+            .timeout(Duration::from_secs(10))
+            .send()
+            .await
+        else {
+            continue;
+        };
+        let Ok(response) = response.error_for_status() else {
+            continue;
+        };
+        let Ok(ttml) = response.text().await else {
+            continue;
+        };
+        if let Some(lrc) = TTMLParser::to_lrc(&ttml) {
+            return Some(lrc);
+        }
+    }
+    None
+}
+
 pub async fn youlyplus_lyrics(http: &Arc<LyricsHTTP>, query: &LyricsQuery) -> Option<String> {
     let servers = [
         "https://lyricsplus.binimum.org",
         "https://lyricsplus.prjktla.my.id",
     ];
+    let clean_title = LyricsMatch::clean_title(&query.title);
     for server in servers {
-        if let Some(res) = youlyplus_fetch(http, server, query).await {
+        if let Some(res) = youlyplus_fetch(
+            http,
+            server,
+            &clean_title,
+            &query.artist,
+            query.duration,
+            query.album.as_deref(),
+            Some(&query.video_id),
+        )
+        .await
+        {
             if !res.is_empty() {
                 return Some(res);
+            }
+        }
+    }
+    if let Some((orig_title, orig_artist)) = LyricsMatch::cover_fallback(&query.title, &query.artist) {
+        let artist = if orig_artist.is_empty() {
+            query.artist.as_str()
+        } else {
+            orig_artist.as_str()
+        };
+        for server in servers {
+            if let Some(res) = youlyplus_fetch(
+                http,
+                server,
+                &orig_title,
+                artist,
+                query.duration,
+                None,
+                None,
+            )
+            .await
+            {
+                if !res.is_empty() {
+                    return Some(res);
+                }
             }
         }
     }
@@ -50,19 +257,22 @@ pub async fn youlyplus_lyrics(http: &Arc<LyricsHTTP>, query: &LyricsQuery) -> Op
 async fn youlyplus_fetch(
     http: &LyricsHTTP,
     server: &str,
-    query: &LyricsQuery,
+    title: &str,
+    artist: &str,
+    duration: i64,
+    album: Option<&str>,
+    video_id: Option<&str>,
 ) -> Option<String> {
-    let clean_title = LyricsMatch::clean_title(&query.title);
-    let dur_str = query.duration.to_string();
+    let dur_str = duration.to_string();
     let json = http
         .get_json(
             &format!("{}/v2/lyrics/get", server),
             &[
-                ("title", Some(&clean_title)),
-                ("artist", Some(&query.artist)),
-                ("duration", Some(&dur_str)),
-                ("album", query.album.as_deref()),
-                ("id", Some(&query.video_id)),
+                ("title", Some(title)),
+                ("artist", Some(artist)),
+                ("duration", (duration > 0).then_some(dur_str.as_str())),
+                ("album", album),
+                ("id", video_id),
             ],
             &[],
             8,
@@ -161,77 +371,6 @@ fn youlyplus_convert(items: &[Json]) -> Option<String> {
     Some(lines.join("\n"))
 }
 
-pub async fn paxsenix_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
-    let title = LyricsMatch::clean_title(&query.title);
-    let artist = LyricsMatch::clean_artist(&query.artist);
-    let mut queries = vec![format!("{} {}", title, artist), title.clone()];
-    if let Some(ref alb) = query.album {
-        if !alb.is_empty() {
-            queries.push(format!("{} {} {}", title, artist, alb));
-        }
-    }
-    let headers = [("User-Agent", "Mochy/0.1 (macOS)")];
-    let mut hits = Vec::new();
-    for q in queries {
-        if let Ok(json) = http
-            .get_json(
-                "https://lyrics.paxsenix.org/apple-music/search",
-                &[("q", Some(&q))],
-                &headers,
-                6,
-            )
-            .await
-        {
-            for item in json.array() {
-                let id = item
-                    .get("id")
-                    .string()
-                    .or_else(|| item.get("id").int().map(|v| v.to_string()));
-                if let Some(id) = id {
-                    hits.push(id);
-                }
-            }
-            if !hits.is_empty() {
-                break;
-            }
-        }
-    }
-    if hits.is_empty() {
-        return None;
-    }
-
-    let mut fallback = None;
-    for id in hits.into_iter().take(3) {
-        if let Ok(json) = http
-            .get_json(
-                "https://lyrics.paxsenix.org/apple-music/lyrics",
-                &[("id", Some(&id))],
-                &headers,
-                8,
-            )
-            .await
-        {
-            let lrc = json
-                .get("ttmlContent")
-                .string()
-                .filter(|s| !s.is_empty())
-                .and_then(|t| TTMLParser::to_lrc(&t))
-                .or_else(|| json.get("elrcMultiPerson").string().filter(|s| !s.is_empty()))
-                .or_else(|| json.get("elrc").string().filter(|s| !s.is_empty()))
-                .or_else(|| json.get("plain").string().filter(|s| !s.is_empty()));
-            if let Some(lrc) = lrc {
-                if lrc.contains('<') && lrc.contains('>') {
-                    return Some(lrc);
-                }
-                if fallback.is_none() {
-                    fallback = Some(lrc);
-                }
-            }
-        }
-    }
-    fallback
-}
-
 pub async fn simpmusic_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
     let servers = [
         "https://api-lyrics.simpmusic.org/v1/",
@@ -274,7 +413,14 @@ pub async fn simpmusic_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<
     None
 }
 
-pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+async fn lrclib_search(
+    http: &LyricsHTTP,
+    clean_title: &str,
+    clean_artist: &str,
+    album: Option<&str>,
+    duration: i64,
+    tol: i64,
+) -> Option<String> {
     #[derive(Clone)]
     struct Track {
         track_name: String,
@@ -284,20 +430,18 @@ pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
         plain: Option<String>,
     }
 
-    let clean_title = LyricsMatch::clean_title(&query.title);
-    let clean_artist = LyricsMatch::clean_artist(&query.artist);
     let q_both = format!("{} {}", clean_artist, clean_title);
-
-    let attempts: Vec<Vec<(&str, Option<&str>)>> = vec![
-        vec![
-            ("track_name", Some(&clean_title)),
-            ("artist_name", Some(&clean_artist)),
-            ("album_name", query.album.as_deref()),
-        ],
-        vec![("track_name", Some(&clean_title))],
-        vec![("q", Some(&q_both))],
-        vec![("q", Some(&clean_title))],
-    ];
+    let mut attempts: Vec<Vec<(&str, Option<&str>)>> = Vec::new();
+    if !clean_artist.is_empty() {
+        attempts.push(vec![
+            ("track_name", Some(clean_title)),
+            ("artist_name", Some(clean_artist)),
+            ("album_name", album),
+        ]);
+        attempts.push(vec![("q", Some(&q_both))]);
+    }
+    attempts.push(vec![("track_name", Some(clean_title))]);
+    attempts.push(vec![("q", Some(clean_title))]);
 
     let mut tracks: Vec<Track> = Vec::new();
     for params in attempts {
@@ -334,26 +478,29 @@ pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
         return None;
     }
 
-    let pick = if query.duration <= 0 {
+    let pick = if duration <= 0 {
         let score = |t: &Track| -> f64 {
-            (LyricsMatch::similarity(&clean_title, &t.track_name)
-                + LyricsMatch::similarity(&clean_artist, &t.artist_name))
-                / 2.0
-                + if t.synced.is_some() { 0.1 } else { 0.0 }
+            let t_sim = LyricsMatch::similarity(clean_title, &t.track_name);
+            let a_sim = if clean_artist.is_empty() {
+                0.7
+            } else {
+                LyricsMatch::similarity(clean_artist, &t.artist_name)
+            };
+            (t_sim + a_sim) / 2.0 + if t.synced.is_some() { 0.1 } else { 0.0 }
         };
         tracks
             .into_iter()
             .max_by(|a, b| score(a).partial_cmp(&score(b)).unwrap_or(std::cmp::Ordering::Equal))
             .filter(|t| score(t) > 0.6)
     } else {
-        let close = |t: &Track| ((t.duration as i64) - query.duration).abs() <= 5;
+        let close = |t: &Track| ((t.duration as i64) - duration).abs() <= tol;
         tracks
             .iter()
             .filter(|t| t.synced.is_some() && close(t))
             .min_by(|a, b| {
-                (a.duration - query.duration as f64)
+                (a.duration - duration as f64)
                     .abs()
-                    .partial_cmp(&(b.duration - query.duration as f64).abs())
+                    .partial_cmp(&(b.duration - duration as f64).abs())
                     .unwrap_or(std::cmp::Ordering::Equal)
             })
             .cloned()
@@ -362,9 +509,9 @@ pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
                     .into_iter()
                     .filter(|t| close(t))
                     .min_by(|a, b| {
-                        (a.duration - query.duration as f64)
+                        (a.duration - duration as f64)
                             .abs()
-                            .partial_cmp(&(b.duration - query.duration as f64).abs())
+                            .partial_cmp(&(b.duration - duration as f64).abs())
                             .unwrap_or(std::cmp::Ordering::Equal)
                     })
             })
@@ -373,9 +520,41 @@ pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
     pick.and_then(|p| p.synced.or(p.plain))
 }
 
-pub async fn deezer_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+pub async fn lrclib_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
     let clean_title = LyricsMatch::clean_title(&query.title);
-    let q = format!("{} {}", clean_title, query.first_artist);
+    let clean_artist = LyricsMatch::clean_artist(&query.artist);
+    if let Some(res) = lrclib_search(
+        http,
+        &clean_title,
+        &clean_artist,
+        query.album.as_deref(),
+        query.duration,
+        6,
+    )
+    .await
+    {
+        return Some(res);
+    }
+    if let Some((orig_title, orig_artist)) = LyricsMatch::cover_fallback(&query.title, &query.artist) {
+        if let Some(res) = lrclib_search(http, &orig_title, &orig_artist, None, query.duration, 12).await {
+            return Some(res);
+        }
+    }
+    None
+}
+
+async fn deezer_search_id(
+    http: &LyricsHTTP,
+    title: &str,
+    artist: &str,
+    duration: i64,
+    tol: i64,
+) -> Option<i64> {
+    let q = if artist.is_empty() {
+        title.to_string()
+    } else {
+        format!("{} {}", title, artist)
+    };
     let search = http
         .get_json(
             "https://api.deezer.com/search",
@@ -402,7 +581,18 @@ pub async fn deezer_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<Str
             })
         })
         .collect();
-    let track_id = best_match(&candidates, &clean_title, &query.artist, query.duration)?;
+    best_match_tol(&candidates, title, artist, duration, tol)
+}
+
+pub async fn deezer_lyrics(http: &LyricsHTTP, query: &LyricsQuery) -> Option<String> {
+    let clean_title = LyricsMatch::clean_title(&query.title);
+    let mut track_id = deezer_search_id(http, &clean_title, &query.first_artist, query.duration, 8).await;
+    if track_id.is_none() {
+        if let Some((orig_title, orig_artist)) = LyricsMatch::cover_fallback(&query.title, &query.artist) {
+            track_id = deezer_search_id(http, &orig_title, &orig_artist, query.duration, 14).await;
+        }
+    }
+    let track_id = track_id?;
     let graphql = format!(
         "query {{ track(trackId: \"{}\") {{ lyrics {{ text synchronizedLines {{ milliseconds line }} synchronizedWordByWordLines {{ start words {{ start end word }} }} }} }} }}",
         track_id

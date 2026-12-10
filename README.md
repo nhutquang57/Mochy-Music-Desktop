@@ -6,6 +6,8 @@
 
 **A lightweight, native YouTube Music & synced-lyrics desktop player built with Rust and Tauri v2.**
 
+*Hỗ trợ bởi Gemini*
+
 Bringing **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** & **[Mochy Desktop](https://github.com/ryukeicii/Mochy-Desktop)**'s signature 4 streamlined player styles, Audio Lab DSP, MixIt transitions, word-by-word karaoke lyrics, and expressive animations to desktop.
 
 <p>
@@ -246,6 +248,7 @@ Forks are welcome, that's what open source is for! Just two asks:
 - **[Mochy Desktop](https://github.com/ryukeicii/Mochy-Desktop)** by **ryukeicii** — Original Rust Tauri v2 base
 - **[ViviMusic](https://github.com/vivizzz007/vivi-music)** & **[Metrolist](https://github.com/mostafaalagamy/Metrolist)** — Base frameworks
 - **[AutoEq](https://github.com/jaakkopasanen/AutoEq)**, **JamesDSP / JDSP4Linux**, **Better Lyrics**, **YouLyPlus / LyricsPlus**, **PaxSenix**, **SimpMusic**, **LRCLIB**, **InnerTubeX**
+- **Hỗ trợ bởi Gemini** — Hỗ trợ phát triển, tối ưu giao diện và biên dịch bản phát hành Desktop
 
 ## License
 

@@ -43,6 +43,24 @@ pub(super) struct DiscordConn {
     file: std::fs::File,
 }
 
+#[cfg(windows)]
+fn compute_discord_timestamps_ms(
+    now_ms: i64,
+    pos_sec: Option<f64>,
+    dur_sec: Option<f64>,
+) -> (i64, Option<i64>) {
+    let dur = dur_sec.unwrap_or(0.0).max(0.0);
+    let pos = pos_sec.unwrap_or(0.0).max(0.0);
+    let pos_clamped = if dur > 0.0 { pos.min(dur) } else { pos };
+    let start_ms = now_ms - (pos_clamped * 1000.0).round() as i64;
+    let end_ms = if dur > 0.0 {
+        Some(start_ms + (dur * 1000.0).round() as i64)
+    } else {
+        None
+    };
+    (start_ms, end_ms)
+}
+
 impl Integrations {
     #[cfg(windows)]
     fn parse_ready_user(raw: &[u8]) -> Option<DiscordUserProfile> {
@@ -240,6 +258,7 @@ impl Integrations {
 
             let mut activity = json!({
                 "type": 2,
+                "instance": false,
                 "name": header_name,
                 "status_display_type": 0,
                 "details": details,
@@ -256,10 +275,17 @@ impl Integrations {
             }
 
             if payload.is_playing {
-                let pos = payload.position_sec.unwrap_or(0.0).max(0.0);
-                let now_sec = chrono::Utc::now().timestamp();
-                let start = now_sec - pos.round() as i64;
-                activity["timestamps"] = json!({ "start": start });
+                let now_ms = chrono::Utc::now().timestamp_millis();
+                let (start_ms, end_ms) =
+                    compute_discord_timestamps_ms(now_ms, payload.position_sec, payload.duration_sec);
+                if let Some(end_ms) = end_ms {
+                    activity["timestamps"] = json!({
+                        "start": start_ms,
+                        "end": end_ms
+                    });
+                } else {
+                    activity["timestamps"] = json!({ "start": start_ms });
+                }
             }
 
             let ytm_button_url = yt_url.unwrap_or_else(|| {
@@ -333,5 +359,26 @@ impl Integrations {
             *guard = None;
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discord_timestamps_include_start_and_end_ms() {
+        let now_ms = 1_750_000_000_000i64;
+        let (start, end) = compute_discord_timestamps_ms(now_ms, Some(55.0), Some(221.0));
+        assert_eq!(start, now_ms - 55_000);
+        assert_eq!(end, Some(start + 221_000));
+    }
+
+    #[test]
+    fn discord_timestamps_clamp_position_to_duration() {
+        let now_ms = 1_750_000_000_000i64;
+        let (start, end) = compute_discord_timestamps_ms(now_ms, Some(250.0), Some(221.0));
+        assert_eq!(start, now_ms - 221_000);
+        assert_eq!(end, Some(now_ms));
     }
 }

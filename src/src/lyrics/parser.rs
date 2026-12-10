@@ -25,11 +25,17 @@ pub struct LyricsParser;
 impl LyricsParser {
     pub fn parse(raw: &str, provider: LyricsProvider) -> Option<Lyrics> {
         let text = Self::cleaned(raw);
-        let rows: Vec<String> = text
-            .lines()
-            .map(|r| r.trim().to_string())
-            .filter(|r| !r.is_empty() && !r.starts_with("[offset:"))
-            .collect();
+        let mut lrc_offset_secs = 0.0f64;
+        let mut rows = Vec::new();
+        for line in text.lines().map(str::trim).filter(|r| !r.is_empty()) {
+            if let Some(rest) = line.strip_prefix("[offset:").and_then(|s| s.strip_suffix(']')) {
+                if let Ok(ms) = rest.trim().parse::<f64>() {
+                    lrc_offset_secs = ms / 1000.0;
+                }
+                continue;
+            }
+            rows.push(line.to_string());
+        }
         if rows.is_empty() {
             return None;
         }
@@ -40,11 +46,20 @@ impl LyricsParser {
                 && Self::first_inline_stamp(row).is_some()
         });
 
-        let raws = if is_enhanced {
+        let mut raws = if is_enhanced {
             Self::parse_enhanced(&rows)
         } else {
             Self::parse_standard(&rows)
         };
+        if lrc_offset_secs.abs() > 1e-6 {
+            for r in &mut raws {
+                r.time = (r.time - lrc_offset_secs).max(0.0);
+                for p in &mut r.pieces {
+                    p.start = (p.start - lrc_offset_secs).max(0.0);
+                    p.end = (p.end - lrc_offset_secs).max(p.start);
+                }
+            }
+        }
 
         let timed: Vec<&RawLine> = raws
             .iter()
