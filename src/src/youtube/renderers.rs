@@ -448,18 +448,27 @@ pub fn list_item(renderer: &Json, album: Option<&AlbumItem>) -> Option<YTItem> {
         })
         .collect();
     if artists.is_empty() {
-        let first_part = split_by_separator(&second_line)
-            .into_iter()
-            .next()
-            .unwrap_or_default();
-        artists = names_only(&first_part)
-            .into_iter()
-            .filter(|r| !matches!(r.text.as_str(), "Song" | "Video" | "Episode"))
-            .map(|r| ArtistRef {
-                name: r.text.clone(),
-                id: r.browse_id(),
-            })
-            .collect();
+        let parts = split_by_separator(&second_line);
+        let is_kind_label = |t: &str| {
+            matches!(
+                t,
+                "Song" | "Video" | "Episode" | "Bài hát" | "Tập" | "Đĩa đơn" | "Âm thanh"
+            )
+        };
+        for part in parts.iter().take(2) {
+            let found: Vec<ArtistRef> = names_only(part)
+                .into_iter()
+                .filter(|r| !is_kind_label(r.text.as_str()) && parsed_duration(&r.text).is_none())
+                .map(|r| ArtistRef {
+                    name: r.text.clone(),
+                    id: r.browse_id(),
+                })
+                .collect();
+            if !found.is_empty() {
+                artists = found;
+                break;
+            }
+        }
     }
     if artists.is_empty() {
         if let Some(alb) = album {
@@ -577,8 +586,14 @@ pub fn queue_item(renderer: &Json) -> Option<SongItem> {
 }
 
 pub fn section(content: &Json) -> Option<FeedSection> {
-    if content.get("musicCarouselShelfRenderer").exists() {
-        let shelf = content.get("musicCarouselShelfRenderer");
+    if content.get("musicCarouselShelfRenderer").exists()
+        || content.get("musicImmersiveCarouselShelfRenderer").exists()
+    {
+        let shelf = if content.get("musicCarouselShelfRenderer").exists() {
+            content.get("musicCarouselShelfRenderer")
+        } else {
+            content.get("musicImmersiveCarouselShelfRenderer")
+        };
         let header = shelf
             .get("header")
             .get("musicCarouselShelfBasicHeaderRenderer");

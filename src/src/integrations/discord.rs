@@ -265,6 +265,13 @@ impl Integrations {
                 "state": artist_clean,
                 "assets": {
                     "large_image": large_img,
+                    "large_text": payload
+                        .album
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| pad2(s.to_string()))
+                        .unwrap_or_else(|| details.clone()),
                     "small_image": MOCHY_APP_ICON_URL,
                     "small_text": "Mochy Music"
                 }

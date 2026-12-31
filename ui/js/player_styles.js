@@ -2,13 +2,16 @@
   "use strict";
 
   const STYLES = [
-    { id: "flagship", name: "Flagship", tag: "Default", desc: "Ambient WebGL mesh, frosted cover, synced word-by-word lyrics & full controls" },
+    { id: "flagship", name: "Flagship", tag: "Default", desc: "Ambient WebGL mesh, edge-to-edge or square cover, synced word-by-word lyrics & auto-hiding controls" },
     { id: "classic", name: "Classic", tag: "Clean", desc: "3D tiltable album art with floor reflection and balanced centered controls" },
     { id: "poster", name: "Poster", tag: "Editorial", desc: "Giant circular cover, radial Cover Ring visualizer & expressive huge lyrics" },
     { id: "lyrics", name: "Lyrics", tag: "Karaoke", desc: "Immersive edge-to-edge word-by-word lyrics with bloom & fluid wave scroll" }
   ];
 
   const VALID_STYLE_IDS = new Set(STYLES.map((s) => s.id));
+  const CONTROLS_IDLE_MS = 1600;
+  const VOLUME_FOLD_MS = 2200;
+  const VOLUME_OPEN_H = 168;
 
   let studioState = {
     open: false,
@@ -18,6 +21,20 @@
 
   let activeStyleHost = null;
   let studioCleanup = null;
+
+  const fpUi = {
+    volumeOpen: false,
+    volumeDragging: false,
+    volumeFoldTimer: 0,
+    openMenu: null, // "lyrics" | "more" | null
+    idleTimer: 0,
+    controlsHidden: false,
+    cornersDim: false,
+    pointer: null,
+    isFullscreen: false,
+    cleanup: null,
+    lastCtx: null
+  };
 
   function esc(s) {
     return String(s ?? "")
@@ -70,7 +87,7 @@
     const st = ctx.getState();
     const lyr = st.currentLyrics;
     if (!lyr?.lines?.length) return { current: null, next: null, index: -1 };
-    const offsetSec = (ctx.getLyricsOffsetMs?.() || 0) / 1000;
+    const offsetSec = ((ctx.getLyricsOffsetMs?.() || 0) + Number(ctx.getSettings()?.prefs?.nowPlaying?.lyricsOffsetMs || 0)) / 1000;
     const t = st.currentTime + offsetSec;
     const lines = lyr.lines;
     let lo = 0;
@@ -92,27 +109,108 @@
     };
   }
 
-  function topBarHtml(ctx) {
+  function songSubline(ctx, song, squareMode) {
+    if (!song) return "Pick a song";
+    const album = song.album?.name || "";
+    const artists = ctx.artistNames(song);
+    if (!album) return artists;
+    return squareMode ? `${artists} — ${album}` : `${album} - ${artists}`;
+  }
+
+  // Top-left (Windows/Linux) or top-right (macOS) floating circular Close & Fullscreen discs
+  function topDiscsHtml(ctx) {
     const st = ctx.getState();
     const I = ctx.ICONS;
-    const isDownloaded = window.MochyFeatures?.isDownloaded?.(st.currentSong?.id);
+    const isMac = st.platform === "macos";
+    const closeBtn = `<button type="button" class="fp-disc fp-top-disc" id="fp-close-btn" title="Close (Esc)" aria-label="Close full player">${I.close}</button>`;
+    const fsBtn = `<button type="button" class="fp-disc fp-top-disc ${fpUi.isFullscreen ? "active" : ""}" id="fp-fullscreen-btn" title="${fpUi.isFullscreen ? "Exit Fullscreen" : "Fullscreen"}" aria-label="Toggle fullscreen">${I.expand}</button>`;
+    return `
+      <div class="fp-drag-strip" data-tauri-drag-region></div>
+      <div class="fp-top-discs ${isMac ? "mac" : "win"}">
+        ${isMac ? `${fsBtn}${closeBtn}` : `${closeBtn}${fsBtn}`}
+      </div>`;
+  }
+
+  // Bottom-right corner stack: optional sleep badge, expanding vertical volume pill, lyrics source, more, queue
+  function cornerStackHtml(ctx) {
+    const st = ctx.getState();
+    const I = ctx.ICONS;
+    const level = st.isMuted ? 0 : Math.max(0, Math.min(1, st.volume ?? 0.85));
+    const pctNum = Math.round(level * 100);
+    const speakerIcon = level <= 0.001 ? I.mute : I.volume;
+    const sleepLabel = window.MochyFeatures?.getSleepLabel?.() || "";
+    const isQueue = st.fullPlayerMode === "queue";
 
     return `
-      <div class="full-player-topbar">
-        <div class="fp-tb-left"></div>
-        <div class="fp-tb-right">
-          <button class="icon-btn" id="fp-btn-mixit" title="MixIt Transition Editor">${I.mix}</button>
-          <button class="icon-btn" id="fp-btn-share" title="Share Lyrics Card">${I.share}</button>
-          <button class="icon-btn ${isDownloaded ? "active" : ""}" id="fp-btn-download" title="${isDownloaded ? "Downloaded for Offline" : "Download for Offline"}">${I.download}</button>
-          <button class="icon-btn" id="fp-btn-about" title="About Song & Stream Info">${I.info}</button>
-          <span class="fp-tb-sep"></span>
-          <button class="icon-btn ${st.fullPlayerMode === "lyrics" ? "active" : ""}" id="fp-mode-lyrics" title="Lyrics">${I.lyrics}</button>
-          <button class="icon-btn ${st.fullPlayerMode === "queue" ? "active" : ""}" id="fp-mode-queue" title="Queue">${I.queue}</button>
-          <button class="icon-btn" id="fp-close-btn" title="Close (Esc)">${I.close}</button>
+      <div class="fp-corner-stack" id="fp-corner-stack">
+        ${sleepLabel ? `
+          <button type="button" class="fp-sleep-badge" id="fp-sleep-badge" title="Sleep Timer">
+            ${I.clock}
+            <span>${esc(sleepLabel)}</span>
+          </button>
+        ` : ""}
+
+        <div class="fp-vol-wrap ${fpUi.volumeOpen ? "open" : ""}" id="fp-vol-wrap">
+          <span class="fp-vol-pct" id="fp-vol-pct">${pctNum}%</span>
+          <div class="fp-vol-pill" id="fp-vol-pill" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctNum}" title="Volume (click or drag)">
+            <div class="fp-vol-pill-fill" id="fp-vol-pill-fill" style="height:${(level * 100).toFixed(1)}%"></div>
+            <span class="fp-vol-ico" id="fp-vol-ico">${speakerIcon}</span>
+          </div>
+        </div>
+
+        <button type="button" class="fp-disc ${fpUi.openMenu === "lyrics" ? "active" : ""}" id="fp-lyrics-src-btn" title="Lyrics options & providers" aria-label="Lyrics options">${I.lyrics}</button>
+        <button type="button" class="fp-disc ${fpUi.openMenu === "more" ? "active" : ""}" id="fp-more-btn" title="More actions" aria-label="More actions">${I.more}</button>
+
+        <button type="button" class="fp-queue-trigger ${isQueue ? "active" : ""}" id="fp-mode-queue" title="${isQueue ? "Show Lyrics" : "Show Queue"}">
+          <span class="fp-queue-label">Queue</span>
+          <span class="fp-disc ${isQueue ? "active" : ""}">${I.queue}</span>
+        </button>
+      </div>
+      <div class="fp-corner-popover-host" id="fp-corner-popover-host"></div>`;
+  }
+
+  // Modern Mochy-Desktop 2.1.0 transport row ([Shuffle] [Prev] [Play] [Next] [Repeat])
+  function modernTransportHtml(ctx) {
+    const st = ctx.getState();
+    const I = ctx.ICONS;
+    const repeatIcon = st.repeatMode === "one" ? I.repeatOne : I.repeat;
+    return `
+      <div class="fp-transport-wrap">
+        <div class="fp-transport fp-modern-transport">
+          <button type="button" class="fp-mode-btn ${st.shuffleEnabled ? "active" : ""}" id="fp-shuffle-btn" title="Shuffle">
+            ${I.shuffle}
+          </button>
+          <button type="button" class="fp-round-btn" id="fp-prev-btn" title="Previous"></button>
+          <button type="button" class="fp-round-btn play" id="fp-play-btn" title="Play / Pause"></button>
+          <button type="button" class="fp-round-btn" id="fp-next-btn" title="Next"></button>
+          <button type="button" class="fp-mode-btn ${st.repeatMode !== "off" ? "active" : ""}" id="fp-repeat-btn" title="Repeat">
+            ${repeatIcon}
+          </button>
         </div>
       </div>`;
   }
 
+  function seekLineHtml(ctx) {
+    const st = ctx.getState();
+    const pct = st.duration > 0 ? Math.min(100, (st.currentTime / st.duration) * 100) : 0;
+    return `
+      <div class="fp-seek-track slider-track" id="fp-seek-track">
+        <div class="fp-seek-rail slider-rail">
+          <div class="fp-seek-fill slider-fill" id="fp-seek-fill" style="width:${pct.toFixed(2)}%"></div>
+        </div>
+      </div>`;
+  }
+
+  function timeRowHtml(ctx) {
+    const st = ctx.getState();
+    return `
+      <div class="fp-time-row">
+        <span id="fp-time-cur">${ctx.formatTime(st.currentTime)}</span>
+        <span id="fp-time-dur">${ctx.formatTime(st.duration)}</span>
+      </div>`;
+  }
+
+  // Legacy compact transport used only by Classic / Poster / Lyrics Focus presets in Styles Studio
   function transportControlsHtml(ctx, opts = {}) {
     const st = ctx.getState();
     const I = ctx.ICONS;
@@ -133,71 +231,163 @@
             <span class="seek-time right" id="fp-time-dur">${ctx.formatTime(st.duration)}</span>
           </div>
         `}
-        <div class="fp-transport">
-          <button class="icon-btn ${st.shuffleEnabled ? "active" : ""}" id="fp-shuffle-btn" title="Shuffle">${I.shuffle}</button>
-          <button class="icon-btn" id="fp-prev-btn" title="Previous"></button>
-          <button class="play-circle-btn" id="fp-play-btn" title="Play / Pause"></button>
-          <button class="icon-btn" id="fp-next-btn" title="Next"></button>
-          <button class="icon-btn ${st.repeatMode !== "off" ? "active" : ""}" id="fp-repeat-btn" title="Repeat">${repeatIcon}</button>
+        <div class="fp-transport fp-modern-transport">
+          <button type="button" class="fp-mode-btn ${st.shuffleEnabled ? "active" : ""}" id="fp-shuffle-btn" title="Shuffle">${I.shuffle}</button>
+          <button type="button" class="fp-round-btn" id="fp-prev-btn" title="Previous"></button>
+          <button type="button" class="fp-round-btn play" id="fp-play-btn" title="Play / Pause"></button>
+          <button type="button" class="fp-round-btn" id="fp-next-btn" title="Next"></button>
+          <button type="button" class="fp-mode-btn ${st.repeatMode !== "off" ? "active" : ""}" id="fp-repeat-btn" title="Repeat">${repeatIcon}</button>
         </div>
-        ${opts.hideVol ? "" : `
-          <div class="seek-row fp-vol-row">
-            <button class="icon-btn" id="fp-mute-btn" title="Mute">${st.isMuted ? I.mute : I.volume}</button>
-            <div class="slider-track" id="fp-vol-track">
-              <div class="slider-rail">
-                <div class="slider-fill" id="fp-vol-fill" style="width:${((st.isMuted ? 0 : st.volume) * 100).toFixed(1)}%"></div>
-              </div>
-            </div>
-          </div>
-        `}
       </div>`;
   }
 
-  function renderFlagshipHtml(ctx, cfg) {
+  // Mochy-Desktop 2.1.0 Queue Panel (History + Clear, Now playing, Playing next + Shuffle/Repeat toggles)
+  function renderMochyQueueHtml(ctx) {
+    const st = ctx.getState();
+    const I = ctx.ICONS;
+    const q = st.queue || [];
+    const curIdx = Math.max(0, Math.min(q.length - 1, st.currentIndex || 0));
+    const historyStart = Math.max(0, curIdx - 30);
+    const history = q.slice(historyStart, curIdx).map((s, k) => ({ song: s, index: historyStart + k }));
+    const nowSong = q[curIdx] ? { song: q[curIdx], index: curIdx } : null;
+    const upcoming = q.slice(curIdx + 1, curIdx + 61).map((s, k) => ({ song: s, index: curIdx + 1 + k }));
+    const repeatIcon = st.repeatMode === "one" ? I.repeatOne : I.repeat;
+
+    const rowHtml = (item, kind) => {
+      const thumb = ctx.songThumb(item.song);
+      const artUrl = thumb ? ctx.proxyImg(ctx.sizedCover(thumb, 120)) : "";
+      const isNow = kind === "now";
+      const isHist = kind === "history";
+      return `
+        <div class="fpq-row ${isNow ? "now" : ""} ${isHist ? "history" : ""}" data-fpq-play="${item.index}">
+          <div class="fpq-thumb">
+            ${artUrl ? `<img src="${esc(artUrl)}" alt="" loading="lazy" />` : `<span class="fpq-thumb-empty">${I.music}</span>`}
+            ${isNow ? `<div class="fpq-now-badge">${I.volume}</div>` : ""}
+          </div>
+          <div class="fpq-meta">
+            <div class="fpq-title">${esc(item.song.title || "Untitled")}</div>
+            <div class="fpq-artist">${esc(ctx.artistNames(item.song))}</div>
+          </div>
+          ${kind === "upcoming" ? `
+            <button type="button" class="fpq-remove-btn" data-fpq-remove="${item.index}" title="Remove from queue">${I.close}</button>
+          ` : ""}
+        </div>`;
+    };
+
+    return `
+      <div class="fpq-panel">
+        <div class="fpq-scroll" id="fpq-scroll">
+          ${history.length ? `
+            <div class="fpq-head">
+              <h3>History</h3>
+              <button type="button" class="fpq-clear-btn" id="fpq-clear-btn">Clear</button>
+            </div>
+            ${history.map((it) => rowHtml(it, "history")).join("")}
+          ` : ""}
+
+          <div class="fpq-head" id="fpq-now-anchor">
+            <h3>Now playing</h3>
+          </div>
+          ${nowSong ? rowHtml(nowSong, "now") : `<div class="fpq-empty">Nothing playing right now.</div>`}
+
+          <div class="fpq-head">
+            <h3>Playing next</h3>
+            <div class="fpq-toggles">
+              <button type="button" class="fpq-toggle ${st.shuffleEnabled ? "on" : ""}" id="fpq-shuffle-btn" title="Shuffle">${I.shuffle}</button>
+              <button type="button" class="fpq-toggle ${st.repeatMode !== "off" ? "on" : ""}" id="fpq-repeat-btn" title="Repeat">${repeatIcon}</button>
+            </div>
+          </div>
+          ${upcoming.length
+            ? upcoming.map((it) => rowHtml(it, "upcoming")).join("")
+            : `<div class="fpq-empty">Nothing's queued after this song yet.</div>`
+          }
+        </div>
+      </div>`;
+  }
+
+  function rightColumnHtml(ctx) {
+    const st = ctx.getState();
+    return `
+      <div class="fp-right-column fp-mochy-right">
+        ${st.fullPlayerMode === "queue"
+          ? renderMochyQueueHtml(ctx)
+          : `<div class="fp-lyrics-pane">
+               <div class="fp-lyrics-stage" id="fp-lyrics-stage">${ctx.buildSyncedLyricsBodyHtml(true)}</div>
+             </div>`
+        }
+      </div>`;
+  }
+
+  // Edge to edge look (exact port of dissolve_column + CoverColumn + info_block in player.rs)
+  function renderEdgeToEdgeHtml(ctx) {
     const st = ctx.getState();
     const song = st.currentSong;
     const thumb = ctx.songThumb(song);
-    const liked = song ? ctx.isLiked(song.id) : false;
-    const badge = cfg.showFormatBadge ? `<button class="fp-codec-badge" id="fp-codec-badge" title="View Stream Info">${esc(formatBadgeText(ctx))}</button>` : "";
-    const animUrl = song ? ctx.getAnimatedCoverUrl?.(song.id) || "" : "";
+    const np = ctx.getSettings()?.prefs?.nowPlaying || {};
+    const animEnabled = np.animatedCovers !== false;
+    const animUrl = animEnabled && song ? ctx.getAnimatedCoverUrl?.(song.id) || "" : "";
+    const artSrc = thumb ? ctx.proxyImg(ctx.sizedCover(thumb, 1000)) : "";
 
     return `
-      <div class="full-player-body style-flagship">
-        <div class="fp-left-column">
-          <div class="fp-cover-deck fp-tilt-cover ${st.isPlaying ? "" : "paused"}" id="fp-cover-dbltap" title="Double-click to Like!">
-            ${thumb ? `<img src="${esc(ctx.proxyImg(ctx.sizedCover(thumb, 900)))}" alt="" />` : `<div class="fp-cover-empty">${ctx.ICONS.mochy}</div>`}
+      <div class="fp-panel-shade"></div>
+      <div class="full-player-body style-edge">
+        <div class="fp-edge-left">
+          ${artSrc ? `<div class="fp-edge-reflection" aria-hidden="true"><img src="${esc(artSrc)}" alt="" /></div>` : ""}
+          <div class="fp-cover-deck fp-edge-cover ${st.isPlaying ? "" : "paused"}" id="fp-cover-dbltap" title="Double-click to Like!">
+            ${artSrc ? `<img src="${esc(artSrc)}" alt="" />` : `<div class="fp-cover-empty">${ctx.ICONS.mochy}</div>`}
             ${animUrl ? `<video class="fp-cover-video" id="fp-cover-video" src="${esc(animUrl)}" autoplay loop muted playsinline preload="auto"></video>` : ""}
-            <div class="fp-cover-glare"></div>
           </div>
-          <div class="fp-song-info">
-            <div style="min-width:0;flex:1;">
-              <div class="fp-title-row">
-                <div class="fp-song-title">${esc(song?.title || "Not Playing")}</div>
-                ${badge}
-              </div>
-              <div class="fp-song-artist">${esc(song ? ctx.artistNames(song) : "Pick a track to play")}</div>
+          <div class="fp-edge-shade"></div>
+          <div class="fp-edge-info">
+            <div class="fp-info-lift">
+              <button type="button" class="fp-song-info-pill" id="fp-song-info-btn" title="About song & stream info">
+                <span class="fp-edge-title">${esc(song?.title || "Nothing playing")}</span>
+                <span class="fp-edge-sub">${esc(songSubline(ctx, song, false))}</span>
+              </button>
+              <div class="fp-seek-wrap">${seekLineHtml(ctx)}</div>
+              ${timeRowHtml(ctx)}
             </div>
-            ${song ? `<button class="icon-btn fp-like-btn ${liked ? "liked" : ""}" id="fp-like-btn">${liked ? ctx.ICONS.heartFilled : ctx.ICONS.heart}</button>` : ""}
+            ${modernTransportHtml(ctx)}
           </div>
-          ${transportControlsHtml(ctx)}
         </div>
+        ${rightColumnHtml(ctx)}
+      </div>`;
+  }
 
-        <div class="fp-right-column">
-          ${st.fullPlayerMode === "queue"
-            ? `<div class="fp-queue-panel">
-                 <div class="fp-queue-head">
-                   <h3>Up Next</h3>
-                   <span>${st.queue.length} tracks</span>
-                 </div>
-                 <div class="fp-queue-list">
-                   ${st.queue.map((s, idx) => ctx.renderSongRowHtml(s, { index: idx, listId: "fpQueue" })).join("")}
-                 </div>
-               </div>`
-            : `<div class="fp-lyrics-pane">
-                 <div class="fp-lyrics-stage" id="fp-lyrics-stage">${ctx.buildSyncedLyricsBodyHtml(true)}</div>
-               </div>`
-          }
+  // Square look (exact port of player_square.rs)
+  function renderFlagshipHtml(ctx) {
+    const st = ctx.getState();
+    const song = st.currentSong;
+    const thumb = ctx.songThumb(song);
+    const np = ctx.getSettings()?.prefs?.nowPlaying || {};
+    const animEnabled = np.animatedCovers !== false;
+    const animUrl = animEnabled && song ? ctx.getAnimatedCoverUrl?.(song.id) || "" : "";
+    const artSrc = thumb ? ctx.proxyImg(ctx.sizedCover(thumb, 900)) : "";
+
+    return `
+      <div class="fp-sq-shade"></div>
+      <div class="full-player-body style-flagship style-square">
+        <div class="fp-sq-left">
+          <div class="fp-sq-stage">
+            <div class="fp-cover-deck fp-sq-cover fp-tilt-cover ${st.isPlaying ? "" : "paused"}" id="fp-cover-dbltap" title="Double-click to Like!">
+              ${artSrc ? `<img src="${esc(artSrc)}" alt="" />` : `<div class="fp-cover-empty">${ctx.ICONS.mochy}</div>`}
+              ${animUrl ? `<video class="fp-cover-video" id="fp-cover-video" src="${esc(animUrl)}" autoplay loop muted playsinline preload="auto"></video>` : ""}
+              <div class="fp-cover-glare"></div>
+            </div>
+            <div class="fp-sq-info">
+              <div class="fp-sq-seek-box">
+                ${timeRowHtml(ctx)}
+                <div class="fp-seek-wrap">${seekLineHtml(ctx)}</div>
+              </div>
+              <button type="button" class="fp-song-info-pill square" id="fp-song-info-btn" title="About song & stream info">
+                <span class="fp-sq-title">${esc(song?.title || "Nothing playing")}</span>
+                <span class="fp-sq-sub">${esc(songSubline(ctx, song, true))}</span>
+              </button>
+              ${modernTransportHtml(ctx)}
+            </div>
+          </div>
         </div>
+        ${rightColumnHtml(ctx)}
       </div>`;
   }
 
@@ -301,62 +491,560 @@
       </div>`;
   }
 
+  // ---- Auto-hide Controls & Corner Dim Controller (exact port of player.rs) ----
+
+  function applyVisibilityClasses(fp) {
+    if (!fp) return;
+    fp.classList.toggle("fp-controls-hidden", fpUi.controlsHidden);
+    fp.classList.toggle("fp-corners-dim", fpUi.cornersDim);
+  }
+
+  function pointerInPlayerZone(fp, x, y) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const style = fp?.dataset.playerStyle || "edge";
+    if (style === "flagship") {
+      const card = fp.querySelector(".fp-sq-cover")?.getBoundingClientRect();
+      if (card && card.width > 0) {
+        return x > card.left - 40 && x < card.right + 40 && y > card.top + card.height * 0.7;
+      }
+      return x < w * 0.545 && y > h * 0.55;
+    }
+    return x < w * 0.485 && y > h * 0.62;
+  }
+
+  function pointerInCornerZone(x, y) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return (
+      (x > w - 240 && y > h - 320) ||
+      (x > w - 160 && y < 100) ||
+      (x < 148 && y < 100)
+    );
+  }
+
+  function shouldKeepControlsShown(fp, ctx) {
+    if (!fp || !ctx) return true;
+    const st = ctx.getState();
+    const modalOpen = !document.getElementById("modal-layer")?.classList.contains("hidden");
+    const popOpen = !document.getElementById("popover-layer")?.classList.contains("hidden");
+    if (
+      !st.isPlaying ||
+      st.fullPlayerMode === "queue" ||
+      fpUi.openMenu !== null ||
+      fpUi.volumeDragging ||
+      modalOpen ||
+      popOpen
+    ) {
+      return true;
+    }
+    if (fpUi.pointer) {
+      return pointerInPlayerZone(fp, fpUi.pointer.x, fpUi.pointer.y);
+    }
+    return false;
+  }
+
+  function evaluateAutoHide(fp, ctx, resetTimer = false) {
+    if (!fp || !ctx) return;
+    const keepControls = shouldKeepControlsShown(fp, ctx);
+    const hoveringCorners = fpUi.pointer ? pointerInCornerZone(fpUi.pointer.x, fpUi.pointer.y) : false;
+    const keepCorners = keepControls || hoveringCorners || fpUi.volumeOpen;
+
+    if (keepControls) {
+      clearTimeout(fpUi.idleTimer);
+      fpUi.idleTimer = 0;
+      fpUi.controlsHidden = false;
+      fpUi.cornersDim = false;
+      applyVisibilityClasses(fp);
+      return;
+    }
+
+    if (keepCorners) {
+      fpUi.cornersDim = false;
+      applyVisibilityClasses(fp);
+    }
+
+    if (resetTimer || (!fpUi.controlsHidden && !fpUi.idleTimer)) {
+      clearTimeout(fpUi.idleTimer);
+      fpUi.idleTimer = setTimeout(() => {
+        fpUi.idleTimer = 0;
+        if (!activeStyleHost || activeStyleHost.classList.contains("hidden")) return;
+        const stillKeep = shouldKeepControlsShown(activeStyleHost, fpUi.lastCtx);
+        if (stillKeep) return;
+        const ptr = fpUi.pointer;
+        const inCorner = ptr ? pointerInCornerZone(ptr.x, ptr.y) : false;
+        fpUi.controlsHidden = true;
+        fpUi.cornersDim = !(inCorner || fpUi.volumeOpen);
+        applyVisibilityClasses(activeStyleHost);
+      }, CONTROLS_IDLE_MS);
+    } else if (fpUi.controlsHidden) {
+      fpUi.cornersDim = !keepCorners;
+      applyVisibilityClasses(fp);
+    }
+  }
+
+  function scheduleVolumeFold() {
+    clearTimeout(fpUi.volumeFoldTimer);
+    if (!fpUi.volumeOpen || fpUi.volumeDragging) return;
+    fpUi.volumeFoldTimer = setTimeout(() => {
+      if (fpUi.volumeDragging) return;
+      fpUi.volumeOpen = false;
+      const wrap = document.getElementById("fp-vol-wrap");
+      if (wrap) wrap.classList.remove("open");
+      if (activeStyleHost && fpUi.lastCtx) evaluateAutoHide(activeStyleHost, fpUi.lastCtx, false);
+    }, VOLUME_FOLD_MS);
+  }
+
+  // ---- Corner Floating Menus (Lyrics Menu & More Menu) ----
+
+  function closeCornerMenu(fp) {
+    if (!fpUi.openMenu) return;
+    fpUi.openMenu = null;
+    const host = (fp || activeStyleHost)?.querySelector("#fp-corner-popover-host");
+    if (host) host.innerHTML = "";
+    (fp || activeStyleHost)?.querySelector("#fp-lyrics-src-btn")?.classList.remove("active");
+    (fp || activeStyleHost)?.querySelector("#fp-more-btn")?.classList.remove("active");
+    if (activeStyleHost && fpUi.lastCtx) evaluateAutoHide(activeStyleHost, fpUi.lastCtx, true);
+  }
+
+  function renderCornerMenu(fp, ctx) {
+    const host = fp.querySelector("#fp-corner-popover-host");
+    if (!host) return;
+    fp.querySelector("#fp-lyrics-src-btn")?.classList.toggle("active", fpUi.openMenu === "lyrics");
+    fp.querySelector("#fp-more-btn")?.classList.toggle("active", fpUi.openMenu === "more");
+    if (!fpUi.openMenu) {
+      host.innerHTML = "";
+      return;
+    }
+
+    const st = ctx.getState();
+    const song = st.currentSong;
+    const I = ctx.ICONS;
+    const settings = ctx.getSettings();
+    const np = settings.prefs?.nowPlaying || {};
+
+    if (fpUi.openMenu === "lyrics") {
+      const providerName = st.currentLyrics?.provider || st.currentLyrics?.source || (st.lyricsLoading ? "Searching..." : "Auto");
+      const romajiOn = np.showRomaji !== false;
+      const blurOn = settings.lyricsBlur !== false;
+      const glowOn = np.lyricsGlow !== false;
+      const offsetMs = Number(ctx.getLyricsOffsetMs?.() || 0);
+
+      host.innerHTML = `
+        <div class="fp-glass-menu fp-lyrics-menu" id="fp-active-menu">
+          <div class="fpm-head">
+            <div>
+              <strong>Lyrics</strong>
+              <span>${esc(providerName)}</span>
+            </div>
+            <button type="button" class="fpm-chip-btn" id="fpm-pick-provider">Switch source</button>
+          </div>
+          <div class="fpm-sep"></div>
+          <button type="button" class="fpm-row" id="fpm-toggle-romaji">
+            <span>Romanise lyrics</span>
+            <span class="fpm-pill-dot ${romajiOn ? "on" : ""}"></span>
+          </button>
+          <button type="button" class="fpm-row" id="fpm-toggle-blur">
+            <span>Blur far away lines</span>
+            <span class="fpm-pill-dot ${blurOn ? "on" : ""}"></span>
+          </button>
+          <button type="button" class="fpm-row" id="fpm-toggle-glow">
+            <span>Glowing lyrics</span>
+            <span class="fpm-pill-dot ${glowOn ? "on" : ""}"></span>
+          </button>
+          <div class="fpm-sep"></div>
+          <div class="fpm-offset-row">
+            <span>Timing</span>
+            <div class="fpm-offset-ctrls">
+              <button type="button" class="fpm-step-btn" id="fpm-off-minus">−0.1s</button>
+              <button type="button" class="fpm-off-val" id="fpm-off-reset" title="Reset to 0ms">${offsetMs > 0 ? `+${offsetMs}` : offsetMs} ms</button>
+              <button type="button" class="fpm-step-btn" id="fpm-off-plus">+0.1s</button>
+            </div>
+          </div>
+          <div class="fpm-sep"></div>
+          <button type="button" class="fpm-row" id="fpm-share-lyrics">
+            <span>${I.share} Share lyrics card</span>
+          </button>
+        </div>`;
+
+      host.querySelector("#fpm-pick-provider")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const rect = fp.querySelector("#fp-lyrics-src-btn")?.getBoundingClientRect();
+        closeCornerMenu(fp);
+        if (rect) ctx.openLyricsPickerPopover?.(rect);
+      });
+      host.querySelector("#fpm-toggle-romaji")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        settings.prefs = settings.prefs || {};
+        settings.prefs.nowPlaying = settings.prefs.nowPlaying || {};
+        settings.prefs.nowPlaying.showRomaji = !(settings.prefs.nowPlaying.showRomaji !== false);
+        await ctx.saveSettings?.();
+        ctx.applyAllEffects?.();
+        renderCornerMenu(fp, ctx);
+      });
+      host.querySelector("#fpm-toggle-blur")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        settings.lyricsBlur = !(settings.lyricsBlur !== false);
+        await ctx.saveSettings?.();
+        ctx.applyAllEffects?.();
+        renderCornerMenu(fp, ctx);
+      });
+      host.querySelector("#fpm-toggle-glow")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        settings.prefs = settings.prefs || {};
+        settings.prefs.nowPlaying = settings.prefs.nowPlaying || {};
+        settings.prefs.nowPlaying.lyricsGlow = !(settings.prefs.nowPlaying.lyricsGlow !== false);
+        await ctx.saveSettings?.();
+        ctx.applyAllEffects?.();
+        renderCornerMenu(fp, ctx);
+      });
+      const stepOffset = async (nextMs) => {
+        await ctx.setLyricsOffsetMs?.(nextMs);
+        renderCornerMenu(fp, ctx);
+      };
+      host.querySelector("#fpm-off-minus")?.addEventListener("click", (e) => { e.stopPropagation(); stepOffset(offsetMs - 100); });
+      host.querySelector("#fpm-off-plus")?.addEventListener("click", (e) => { e.stopPropagation(); stepOffset(offsetMs + 100); });
+      host.querySelector("#fpm-off-reset")?.addEventListener("click", (e) => { e.stopPropagation(); stepOffset(0); });
+      host.querySelector("#fpm-share-lyrics")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        window.MochyFeatures?.openLyricsShareModal?.(ctx);
+      });
+      return;
+    }
+
+    if (fpUi.openMenu === "more") {
+      const liked = song ? ctx.isLiked(song.id) : false;
+      const isDl = song ? window.MochyFeatures?.isDownloaded?.(song.id) : false;
+      const sleepLbl = window.MochyFeatures?.getSleepLabel?.() || "";
+      const isSquare = !!np.squarePlayer;
+      const codec = formatBadgeText(ctx);
+
+      host.innerHTML = `
+        <div class="fp-glass-menu fp-more-menu" id="fp-active-menu">
+          ${song ? `
+            <button type="button" class="fpm-row ${liked ? "accent" : ""}" id="fpm-like">
+              <span class="fpm-ico-label">${liked ? I.heartFilled : I.heart} ${liked ? "Remove from Liked" : "Like this song"}</span>
+            </button>
+            <button type="button" class="fpm-row" id="fpm-download">
+              <span class="fpm-ico-label">${I.download} ${isDl ? "Remove Offline Download" : "Download for Offline"}</span>
+            </button>
+            <button type="button" class="fpm-row" id="fpm-about">
+              <span class="fpm-ico-label">${I.info} Song details & stream</span>
+              <span class="fpm-badge">${esc(codec)}</span>
+            </button>
+            <div class="fpm-sep"></div>
+          ` : ""}
+          <button type="button" class="fpm-row" id="fpm-mixit">
+            <span class="fpm-ico-label">${I.mix} MixIt transitions</span>
+          </button>
+          <button type="button" class="fpm-row" id="fpm-share">
+            <span class="fpm-ico-label">${I.share} Share lyrics card</span>
+          </button>
+          <button type="button" class="fpm-row" id="fpm-sleep">
+            <span class="fpm-ico-label">${I.clock} Sleep timer</span>
+            ${sleepLbl ? `<span class="fpm-badge">${esc(sleepLbl)}</span>` : ""}
+          </button>
+          <div class="fpm-sep"></div>
+          <button type="button" class="fpm-row" id="fpm-toggle-layout">
+            <span class="fpm-ico-label">${I.sparkles} Switch to ${isSquare ? "Edge to edge" : "Square"}</span>
+          </button>
+          <button type="button" class="fpm-row" id="fpm-studio">
+            <span class="fpm-ico-label">${I.palette} Player Styles Studio</span>
+          </button>
+        </div>`;
+
+      host.querySelector("#fpm-like")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!song) return;
+        const wasLiked = ctx.isLiked(song.id);
+        if (!wasLiked && window.MochyAnim) {
+          const r = e.currentTarget.getBoundingClientRect();
+          window.MochyAnim.triggerLikeBurst(r.left + r.width / 2, r.top + r.height / 2);
+        }
+        st.library = await ctx.invoke("lib_toggle_like", { song });
+        ctx.renderSidebar();
+        ctx.renderAllPlayerSurfaces();
+        closeCornerMenu(fp);
+      });
+      host.querySelector("#fpm-download")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        if (song) window.MochyFeatures?.toggleDownloadSong?.(ctx, song);
+      });
+      host.querySelector("#fpm-about")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        window.MochyFeatures?.openAboutSongModal?.(ctx, song);
+      });
+      host.querySelector("#fpm-mixit")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        window.MochyFeatures?.openMixItModal?.(ctx);
+      });
+      host.querySelector("#fpm-share")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        window.MochyFeatures?.openLyricsShareModal?.(ctx);
+      });
+      host.querySelector("#fpm-sleep")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        window.MochyFeatures?.openSleepTimerModal?.(ctx);
+      });
+      host.querySelector("#fpm-toggle-layout")?.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        settings.prefs = settings.prefs || {};
+        settings.prefs.nowPlaying = settings.prefs.nowPlaying || {};
+        settings.prefs.nowPlaying.squarePlayer = !isSquare;
+        const ps = settings.prefs.playerStyle || (settings.prefs.playerStyle = {});
+        ps.style = "flagship";
+        ps.active = "flagship";
+        closeCornerMenu(fp);
+        await ctx.saveSettings?.();
+        ctx.renderFullPlayer();
+      });
+      host.querySelector("#fpm-studio")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        openStudio(ctx);
+      });
+    }
+  }
+
   function renderFullPlayer(fp, ctx) {
     activeStyleHost = fp;
+    fpUi.lastCtx = ctx;
+    fpUi.cleanup?.();
+    fpUi.cleanup = null;
+
     const cfg = getStyleConfig(ctx);
     const keptCanvas = ctx.getAmbientCanvas?.();
     keptCanvas?.remove();
 
-    const innerHtml = renderFlagshipHtml(ctx, cfg);
+    const np = ctx.getSettings()?.prefs?.nowPlaying || {};
+    const isSquare = !!np.squarePlayer;
+    const st = ctx.getState();
+    const song = st.currentSong;
+    const animEnabled = np.animatedCovers !== false;
+    const canvasBgEnabled = np.canvasBackground !== false;
+    const animUrl = animEnabled && song ? ctx.getAnimatedCoverUrl?.(song.id) || "" : "";
 
-    fp.dataset.playerStyle = "flagship";
+    let innerHtml;
+    let activeStyle = cfg.style;
+    if (cfg.style === "classic") {
+      innerHtml = renderClassicHtml(ctx, cfg);
+    } else if (cfg.style === "poster") {
+      innerHtml = renderPosterHtml(ctx, cfg);
+    } else if (cfg.style === "lyrics") {
+      innerHtml = renderLyricsFocusHtml(ctx);
+    } else {
+      innerHtml = isSquare ? renderFlagshipHtml(ctx) : renderEdgeToEdgeHtml(ctx);
+      activeStyle = isSquare ? "flagship" : "edge";
+    }
+
+    fp.dataset.playerStyle = activeStyle;
     fp.innerHTML = `
       <canvas id="ambient-canvas"></canvas>
-      ${topBarHtml(ctx)}
+      ${animUrl && canvasBgEnabled ? `<video class="fp-canvas-bg-video" id="fp-canvas-bg-video" src="${esc(animUrl)}" autoplay loop muted playsinline preload="auto"></video>` : ""}
+      ${topDiscsHtml(ctx)}
       ${innerHtml}
+      ${cornerStackHtml(ctx)}
     `;
 
     if (keptCanvas) fp.querySelector("#ambient-canvas")?.replaceWith(keptCanvas);
     else ctx.initAmbient?.(fp.querySelector("#ambient-canvas"));
 
-    const vid = fp.querySelector("#fp-cover-video");
-    if (vid) {
+    fp.querySelectorAll("#fp-cover-video, #fp-canvas-bg-video").forEach((vid) => {
       const reveal = () => vid.classList.add("ready");
       vid.addEventListener("loadeddata", reveal, { once: true });
       vid.addEventListener("playing", reveal, { once: true });
       vid.addEventListener("error", () => vid.remove(), { once: true });
       vid.play().catch(() => {});
+    });
+
+    fp._vizCanvas = fp.querySelector("#fp-viz-canvas");
+    fp._posterHero = fp.querySelector("#poster-lyrics-hero");
+    fp._posterNext = fp.querySelector("#poster-lyrics-next");
+
+    applyVisibilityClasses(fp);
+    bindStyleEvents(fp, ctx);
+    if (fpUi.openMenu) renderCornerMenu(fp, ctx);
+
+    // Sync fullscreen state asynchronously
+    ctx.isWindowFullscreen?.().then((fs) => {
+      fpUi.isFullscreen = !!fs;
+      fp.querySelector("#fp-fullscreen-btn")?.classList.toggle("active", fpUi.isFullscreen);
+    }).catch(() => {});
+
+    // Scroll Queue to "Now playing" on open
+    if (st.fullPlayerMode === "queue") {
+      requestAnimationFrame(() => {
+        const sc = fp.querySelector("#fpq-scroll");
+        const anchor = fp.querySelector("#fpq-now-anchor");
+        if (sc && anchor) sc.scrollTop = Math.max(0, anchor.offsetTop - 8);
+      });
     }
 
-    fp._vizCanvas = null;
-    fp._posterHero = null;
-    fp._posterNext = null;
-
-    bindStyleEvents(fp, ctx);
+    evaluateAutoHide(fp, ctx, true);
   }
 
   function bindStyleEvents(fp, ctx) {
     const st = ctx.getState();
     const song = st.currentSong;
 
-    fp.querySelector("#fp-close-btn")?.addEventListener("click", () => ctx.toggleFullPlayer());
-    fp.querySelector("#fp-btn-mixit")?.addEventListener("click", () => window.MochyFeatures?.openMixItModal(ctx));
-    fp.querySelector("#fp-btn-share")?.addEventListener("click", () => window.MochyFeatures?.openLyricsShareModal(ctx));
-    fp.querySelector("#fp-btn-about")?.addEventListener("click", () => window.MochyFeatures?.openAboutSongModal(ctx, song));
-    fp.querySelector("#fp-codec-badge")?.addEventListener("click", () => window.MochyFeatures?.openAboutSongModal(ctx, song));
-    fp.querySelector("#fp-btn-download")?.addEventListener("click", () => {
-      if (song) window.MochyFeatures?.toggleDownloadSong(ctx, song);
+    // Top-left Close & Fullscreen discs
+    const fpClose = fp.querySelector("#fp-close-btn");
+    if (fpClose) {
+      fpClose.onclick = (e) => {
+        e.stopPropagation();
+        ctx.toggleFullPlayer();
+      };
+    }
+    const fpFs = fp.querySelector("#fp-fullscreen-btn");
+    if (fpFs) {
+      fpFs.onclick = async (e) => {
+        e.stopPropagation();
+        const nextFs = await ctx.toggleWindowFullscreen?.();
+        if (typeof nextFs === "boolean") {
+          fpUi.isFullscreen = nextFs;
+          fpFs.classList.toggle("active", nextFs);
+          fpFs.title = nextFs ? "Exit Fullscreen" : "Fullscreen";
+        }
+      };
+    }
+
+    // Song info click -> About Song & Stream Info
+    fp.querySelector("#fp-song-info-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (song) window.MochyFeatures?.openAboutSongModal?.(ctx, song);
+    });
+    fp.querySelector("#fp-codec-badge")?.addEventListener("click", () => {
+      window.MochyFeatures?.openAboutSongModal?.(ctx, song);
     });
 
-    fp.querySelector("#fp-mode-lyrics")?.addEventListener("click", () => {
-      st.fullPlayerMode = "lyrics";
-      ctx.renderFullPlayer();
+    // Bottom-right Sleep Timer badge
+    fp.querySelector("#fp-sleep-badge")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      window.MochyFeatures?.openSleepTimerModal?.(ctx);
     });
-    fp.querySelector("#fp-mode-queue")?.addEventListener("click", () => {
-      st.fullPlayerMode = "queue";
+
+    // Bottom-right Expanding Vertical Volume Pill (exact port of volume.rs)
+    const volWrap = fp.querySelector("#fp-vol-wrap");
+    const volPill = fp.querySelector("#fp-vol-pill");
+    if (volWrap && volPill) {
+      const applyVolFromPointer = (clientY, nudge) => {
+        let level;
+        if (nudge) {
+          level = nudge.fromLevel + (nudge.fromY - clientY) / VOLUME_OPEN_H;
+        } else {
+          const r = volPill.getBoundingClientRect();
+          level = (r.bottom - clientY) / Math.max(1, r.height);
+        }
+        ctx.setVolume(Math.max(0, Math.min(1, level)));
+      };
+
+      volPill.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeCornerMenu(fp);
+        const wasOpen = fpUi.volumeOpen;
+        const startLevel = st.isMuted ? 0 : Math.max(0, Math.min(1, st.volume ?? 0.85));
+        const nudge = wasOpen ? null : { fromY: e.clientY, fromLevel: startLevel };
+        fpUi.volumeOpen = true;
+        fpUi.volumeDragging = true;
+        clearTimeout(fpUi.volumeFoldTimer);
+        volWrap.classList.add("open", "dragging");
+        if (wasOpen) applyVolFromPointer(e.clientY, null);
+
+        const onMove = (ev) => {
+          applyVolFromPointer(ev.clientY, nudge);
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          fpUi.volumeDragging = false;
+          volWrap.classList.remove("dragging");
+          scheduleVolumeFold();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      volWrap.addEventListener("pointerenter", () => {
+        if (fpUi.volumeOpen) clearTimeout(fpUi.volumeFoldTimer);
+      });
+      volWrap.addEventListener("pointerleave", () => {
+        if (fpUi.volumeOpen && !fpUi.volumeDragging) scheduleVolumeFold();
+      });
+      volWrap.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fpUi.volumeOpen = true;
+        volWrap.classList.add("open");
+        const cur = st.isMuted ? 0 : (st.volume ?? 0.85);
+        const step = e.deltaY < 0 ? 0.05 : -0.05;
+        ctx.setVolume(Math.max(0, Math.min(1, cur + step)));
+        scheduleVolumeFold();
+      }, { passive: false });
+    }
+
+    // Bottom-right Lyrics Menu, More Menu, Queue Toggle
+    const foldVol = () => {
+      if (!fpUi.volumeOpen) return;
+      fpUi.volumeOpen = false;
+      clearTimeout(fpUi.volumeFoldTimer);
+      fp.querySelector("#fp-vol-wrap")?.classList.remove("open");
+    };
+    fp.querySelector("#fp-lyrics-src-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      foldVol();
+      fpUi.openMenu = fpUi.openMenu === "lyrics" ? null : "lyrics";
+      renderCornerMenu(fp, ctx);
+      evaluateAutoHide(fp, ctx, true);
+    });
+    fp.querySelector("#fp-more-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      foldVol();
+      fpUi.openMenu = fpUi.openMenu === "more" ? null : "more";
+      renderCornerMenu(fp, ctx);
+      evaluateAutoHide(fp, ctx, true);
+    });
+    fp.querySelector("#fp-mode-queue")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCornerMenu(fp);
+      st.fullPlayerMode = st.fullPlayerMode === "queue" ? "lyrics" : "queue";
       ctx.renderFullPlayer();
     });
 
+    // Queue list bindings
+    fp.querySelector("#fpq-clear-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ctx.clearQueueHistory?.();
+    });
+    fp.querySelector("#fpq-shuffle-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ctx.applyShuffleState(!st.shuffleEnabled, true);
+      ctx.renderAllPlayerSurfaces();
+    });
+    fp.querySelector("#fpq-repeat-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      st.repeatMode = st.repeatMode === "off" ? "all" : st.repeatMode === "all" ? "one" : "off";
+      ctx.renderAllPlayerSurfaces();
+    });
+    fp.querySelectorAll("[data-fpq-remove]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ctx.removeFromQueue?.(Number(btn.dataset.fpqRemove));
+      });
+    });
+    fp.querySelectorAll("[data-fpq-play]").forEach((row) => {
+      row.addEventListener("click", () => {
+        ctx.playQueueIndex?.(Number(row.dataset.fpqPlay));
+      });
+    });
+
+    // Transport bindings
     const prevBtn = fp.querySelector("#fp-prev-btn");
     const playBtn = fp.querySelector("#fp-play-btn");
     const nextBtn = fp.querySelector("#fp-next-btn");
@@ -372,8 +1060,8 @@
       st.repeatMode = st.repeatMode === "off" ? "all" : st.repeatMode === "all" ? "one" : "off";
       ctx.renderAllPlayerSurfaces();
     });
-    fp.querySelector("#fp-mute-btn")?.addEventListener("click", () => ctx.toggleMute());
 
+    // Like button (Classic / Poster / Lyrics Focus presets)
     const likeBtn = fp.querySelector("#fp-like-btn");
     if (likeBtn && song) {
       likeBtn.onclick = async () => {
@@ -388,6 +1076,7 @@
       };
     }
 
+    // Cover double-click to like + 3D tilt (Square / Classic)
     const coverEl = fp.querySelector("#fp-cover-dbltap");
     if (coverEl) {
       if (coverEl.classList.contains("fp-tilt-cover")) {
@@ -395,7 +1084,7 @@
       }
       coverEl.addEventListener("dblclick", async (e) => {
         if (!song) return;
-        window.MochyAnim?.triggerLikeBurst(e.clientX, e.clientY, fp.querySelector("#fp-like-btn"));
+        window.MochyAnim?.triggerLikeBurst(e.clientX, e.clientY);
         if (!ctx.isLiked(song.id)) {
           st.library = await ctx.invoke("lib_toggle_like", { song });
           ctx.renderSidebar();
@@ -404,20 +1093,73 @@
       });
     }
 
+    // Seek bar drag
     const seekTrack = fp.querySelector("#fp-seek-track");
     if (seekTrack) ctx.bindSliderDrag(seekTrack, (frac) => ctx.seekToFraction(frac));
-    const volTrack = fp.querySelector("#fp-vol-track");
-    if (volTrack) ctx.bindSliderDrag(volTrack, (frac) => ctx.setVolume(frac));
 
     ctx.bindLyricsSeekEvents?.(fp);
     ctx.bindItemAndSongCards?.(fp, { fpQueue: st.queue });
+
+    // Pointer tracking for auto-hide controls + clicking outside closes corner menus
+    const onPointerMove = (e) => {
+      fpUi.pointer = { x: e.clientX, y: e.clientY };
+      evaluateAutoHide(fp, ctx, false);
+    };
+    const onPointerDown = (e) => {
+      if (
+        fpUi.openMenu &&
+        !e.target.closest("#fp-active-menu") &&
+        !e.target.closest("#fp-lyrics-src-btn") &&
+        !e.target.closest("#fp-more-btn")
+      ) {
+        closeCornerMenu(fp);
+      }
+      if (fpUi.volumeOpen && !e.target.closest("#fp-vol-wrap")) {
+        fpUi.volumeOpen = false;
+        fp.querySelector("#fp-vol-wrap")?.classList.remove("open");
+      }
+      evaluateAutoHide(fp, ctx, true);
+    };
+    fp.addEventListener("pointermove", onPointerMove);
+    fp.addEventListener("pointerdown", onPointerDown);
+    fpUi.cleanup = () => {
+      fp.removeEventListener("pointermove", onPointerMove);
+      fp.removeEventListener("pointerdown", onPointerDown);
+    };
+  }
+
+  function syncPlayState(isPlaying) {
+    if (!activeStyleHost || activeStyleHost.classList.contains("hidden")) return;
+    if (!isPlaying) {
+      clearTimeout(fpUi.idleTimer);
+      fpUi.idleTimer = 0;
+      fpUi.controlsHidden = false;
+      fpUi.cornersDim = false;
+      applyVisibilityClasses(activeStyleHost);
+    } else if (fpUi.lastCtx) {
+      evaluateAutoHide(activeStyleHost, fpUi.lastCtx, true);
+    }
+  }
+
+  function onClose() {
+    clearTimeout(fpUi.idleTimer);
+    clearTimeout(fpUi.volumeFoldTimer);
+    fpUi.idleTimer = 0;
+    fpUi.volumeFoldTimer = 0;
+    fpUi.volumeOpen = false;
+    fpUi.volumeDragging = false;
+    fpUi.openMenu = null;
+    fpUi.controlsHidden = false;
+    fpUi.cornersDim = false;
+    fpUi.cleanup?.();
+    fpUi.cleanup = null;
   }
 
   function tick(_now, ctx) {
     const fp = activeStyleHost;
     if (!fp || fp.classList.contains("hidden")) return;
     const st = ctx.getState();
-    const style = fp.dataset.playerStyle || "flagship";
+    const style = fp.dataset.playerStyle || "edge";
 
     const vizCanvas = fp._vizCanvas;
     if (vizCanvas && vizCanvas.isConnected && window.MochyAnim && ctx.audio?.getAudioMetrics) {
@@ -445,9 +1187,9 @@
     const img = thumbUrl ? `<img src="${esc(thumbUrl)}" alt="" />` : "";
     switch (styleId) {
       case "poster":
-        return `<div class="sm-poster"><div class="sm-poster-orb">${img}</div><div class="sm-poster-words">Say I'm cold-hearted</div><div class="sm-meta"><b>${esc(songTitle)}</b></div></div>`;
+        return `<div class="sm-poster"><div class="sm-poster-orb">${img}</div><div class="sm-poster-words">Mùa thu mang giấc mơ quay về</div><div class="sm-meta"><b>${esc(songTitle)}</b></div></div>`;
       case "lyrics":
-        return `<div class="sm-lyrics"><span class="dim">Got my eyes on the</span><span class="lit">Say I'm cold-hearted</span><span class="dim">But I'm just getting started</span><span class="dim2">Oh, oh, oh</span></div>`;
+        return `<div class="sm-lyrics"><span class="dim">Mùa thu mang giấc mơ quay về</span><span class="lit">Vẫn nguyên vẹn như hôm nào</span><span class="dim">Lá bay theo gió xôn xao</span><span class="dim2">Chốn xưa em chờ...</span></div>`;
       case "classic":
         return `<div class="sm-classic"><div class="sm-classic-art">${img}</div><div class="sm-meta"><b>${esc(songTitle)}</b><span>${esc(artist)}</span></div><div class="sm-ctrl-dots">◀ ❚❚ ▶</div></div>`;
       default:
@@ -470,8 +1212,8 @@
     const I = ctx.ICONS;
     const song = st.currentSong;
     const thumb = song ? ctx.proxyImg(ctx.sizedCover(ctx.songThumb(song), 400)) : "";
-    const title = song?.title || "Blinding Lights";
-    const artist = song ? ctx.artistNames(song) : "The Weeknd";
+    const title = song?.title || "Chúng Ta Của Hiện Tại";
+    const artist = song ? ctx.artistNames(song) : "Sơn Tùng M-TP";
     const picked = STYLES[studioState.previewIdx] || STYLES[0];
 
     const html = `
@@ -703,6 +1445,8 @@
     renderFullPlayer,
     openStudio,
     tick,
-    activeLyricLineInfo
+    activeLyricLineInfo,
+    syncPlayState,
+    onClose
   };
 })();

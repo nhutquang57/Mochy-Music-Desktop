@@ -12,58 +12,70 @@
   const IOS_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 
   const ICONS = {
-    home: `<svg viewBox="0 0 46 46" width="17" height="17" fill="none"><path d="M7 44H15C15.5523 44 16 43.5523 16 43V30C16 27.2386 18.2386 25 21 25H25C27.7614 25 30 27.2386 30 30V43C30 43.5523 30.4477 44 31 44H39C41.7614 44 44 41.7614 44 39V16.1553C44 15.8119 43.8236 15.4927 43.5332 15.3096L25.667 4.04492C24.0377 3.01776 21.9623 3.01776 20.333 4.04492L2.4668 15.3096C2.17637 15.4927 2 15.8119 2 16.1553V39C2 41.7614 4.23858 44 7 44Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>`,
-    homeFilled: `<svg viewBox="0 0 46 46" width="17" height="17" fill="currentColor"><path d="M0 39C0 42.866 3.13401 46 7 46H12C13.6569 46 15 44.6569 15 43V30C15 28.3431 16.3431 27 18 27H27.5C29.1569 27 30.5 28.3431 30.5 30V43C30.5 44.6569 31.8431 46 33.5 46H39C42.866 46 46 42.866 46 39V16.1551C46 15.1249 45.4714 14.1667 44.5999 13.6173L26.7331 2.35348C24.4521 0.915455 21.5479 0.915451 19.2669 2.35348L1.4001 13.6173C0.528615 14.1667 0 15.1249 0 16.1551V39Z"/></svg>`,
-    search: `<svg viewBox="0 0 43 44" width="17" height="17" fill="none"><circle cx="17" cy="17" r="14.5" stroke="currentColor" stroke-width="5"/><line x1="28.5355" y1="30" x2="40" y2="41.4645" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
-    searchFilled: `<svg viewBox="0 0 43 44" width="17" height="17" fill="currentColor"><circle cx="17" cy="17" r="17"/><line x1="15.5334" y1="15.1218" x2="40.1218" y2="41.4666" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
-    library: `<svg viewBox="0 0 57 51" width="17" height="17" fill="none"><path d="M45 4H18C13.5817 4 10 7.58172 10 12V39C10 43.4183 13.5817 47 18 47H45C49.4183 47 53 43.4183 53 39V12C53 7.58172 49.4183 4 45 4Z" stroke="currentColor" stroke-width="5"/><line x1="2" y1="10" x2="2" y2="43" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 31.5C22 28.4624 24.4624 26 27.5 26H29.5C32.5376 26 35 28.4624 35 31.5C35 34.5376 32.5376 37 29.5 37H27.5C24.4624 37 22 34.5376 22 31.5Z" fill="currentColor"/><path d="M31 17C31 15.8954 31.8954 15 33 15C34.1046 15 35 15.8954 35 17V30C35 31.1046 34.1046 32 33 32C31.8954 32 31 31.1046 31 30V17Z" fill="currentColor"/><path d="M31 17C31 15.8954 31.8954 15 33 15H39C40.1046 15 41 15.8954 41 17C41 18.1046 40.1046 19 39 19H33C31.8954 19 31 18.1046 31 17Z" fill="currentColor"/></svg>`,
-    libraryFilled: `<svg viewBox="0 0 57 51" width="17" height="17" fill="currentColor"><line x1="2" y1="10" x2="2" y2="43" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M45 0.5C51.3513 0.5 56.5 5.64873 56.5 12V39C56.5 45.3513 51.3513 50.5 45 50.5H18C11.6487 50.5 6.5 45.3513 6.5 39V12C6.5 5.64873 11.6487 0.5 18 0.5H45ZM33 15C31.8954 15 31 15.8954 31 17V26.208C30.5231 26.0731 30.0201 26 29.5 26H27.5C24.4624 26 22 28.4624 22 31.5C22 34.5376 24.4624 37 27.5 37H29.5C32.5376 37 35 34.5376 35 31.5C35 31.1796 34.9705 30.8659 34.918 30.5605C34.9699 30.3825 35 30.1948 35 30V19H39C40.1046 19 41 18.1046 41 17C41 15.8954 40.1046 15 39 15H33Z"/></svg>`,
-    mochy: `<svg viewBox="55.67 50.42 135.16 135.16" width="20" height="20" fill="none"><path d="M163.5 96.3493C180.167 105.972 180.167 130.028 163.5 139.651L108 171.694C91.3333 181.316 70.5 169.288 70.5 150.043V85.9569C70.5 66.7119 91.3333 54.6838 108 64.3063L163.5 96.3493Z" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M97 112L108.5 98L120 112" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M110.325 125C111.871 133.439 121.868 148.704 142.944 149.92" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    play: `<svg viewBox="-1 -2 30 35" width="14" height="16" fill="currentColor"><path d="M25.2291 20.3919c3.6945-2.1078 3.6945-7.676 0-9.7838L7.83413 .683455C4.30091-1.33253.000003 1.35322.000002 5.57537L0 25.4247c0 4.2221 4.30091 6.9078 7.83413 4.8919l17.39497-9.9247z"/></svg>`,
-    pause: `<svg viewBox="0 0 28 33" width="14" height="16" fill="currentColor"><path d="M28 5.5C28 2.46243 25.4928 0 22.4 0c-3.0927 0-5.6 2.46243-5.6 5.5v22c0 3.0376 2.5073 5.5 5.6 5.5 3.0928 0 5.6-2.4624 5.6-5.5v-22zM11.2 5.5C11.2 2.46243 8.69279 0 5.6 0 2.50721 0 0 2.46243 0 5.5v22C0 30.5376 2.50721 33 5.6 33c3.09279 0 5.6-2.4624 5.6-5.5v-22z"/></svg>`,
-    prev: `<svg viewBox="0 -1 50 34" width="17" height="12" fill="currentColor"><path d="M3.90516 21.838c-3.667105-2.0192-3.667104-7.3532 0-9.3723L21.1712 2.95838c3.507-1.9312 7.7761.6416 7.7761 4.68618V26.6591c0 4.0446-4.2691 6.6173-7.7761 4.6862L3.90516 21.838z"/><path d="M24.9579 21.8381c-3.6671-2.0192-3.6671-7.3532 0-9.3724L42.224 2.95844C45.731 1.02724 50 3.60004 50 7.64463V26.6592c0 4.0445-4.269 6.6172-7.7761 4.6861l-17.266-9.5072z"/></svg>`,
-    next: `<svg viewBox="0 -1 50 34" width="17" height="12" fill="currentColor"><path d="M46.0948 10.162c3.6671 2.0192 3.6671 7.3532 0 9.3723l-17.266 9.5073c-3.507 1.9312-7.7761-.6416-7.7761-4.6862V5.34091c0-4.04458 4.2691-6.61727 7.7761-4.686182L46.0948 10.162z"/><path d="M25.0421 10.1619c3.6671 2.0192 3.6671 7.3532 0 9.3724L7.77605 29.0416C4.26903 30.9728 0 28.4 0 24.3554V5.34085C.000002 1.29627 4.26903-1.27642 7.77605.654667L25.0421 10.1619z"/></svg>`,
-    shuffle: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
-    repeat: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
-    repeatOne: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="800" font-family="system-ui">1</text></svg>`,
-    heart: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
-    heartFilled: `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
-    lyrics: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="8.5" x2="16" y2="8.5"/><line x1="8" y1="12.5" x2="13" y2="12.5"/></svg>`,
-    queue: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg>`,
-    music: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
-    volume: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
-    mute: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
-    arrowLeft: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
-    arrowRight: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
-    more: `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
-    plus: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
-    close: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
-    expand: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
-    settings: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-    sidebar: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="5.5" y1="9" x2="6.8" y2="9"/><line x1="5.5" y1="12" x2="6.8" y2="12"/></svg>`,
-    chevron: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 6 15.5 12 9.5 18"/></svg>`,
-    sidebarExpand: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="12.5" y1="12" x2="17" y2="12"/><line x1="14.75" y1="9.75" x2="17" y2="12"/><line x1="14.75" y1="14.25" x2="17" y2="12"/></svg>`,
-    swap: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14M4.5 7.5L8 4l3.5 3.5M16 20V6M12.5 16.5L16 20l3.5-3.5"/></svg>`,
-    clock: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`,
-    sparkles: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>`,
-    sliders: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="5" y1="4" x2="5" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="19" y1="4" x2="19" y2="20"/><circle cx="5" cy="9" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="8" r="2" fill="currentColor" stroke="none"/></svg>`,
-    mix: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 6-10 10-10h8"/><path d="M3 7c4 0 6 10 10 10h8"/></svg>`,
-    share: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 8 12 3 17 8"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`,
-    download: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 19h14"/></svg>`,
-    info: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>`,
+    home: `<svg viewBox="0 0 46 46" width="21" height="21" fill="none"><path d="M7 44H15C15.5523 44 16 43.5523 16 43V30C16 27.2386 18.2386 25 21 25H25C27.7614 25 30 27.2386 30 30V43C30 43.5523 30.4477 44 31 44H39C41.7614 44 44 41.7614 44 39V16.1553C44 15.8119 43.8236 15.4927 43.5332 15.3096L25.667 4.04492C24.0377 3.01776 21.9623 3.01776 20.333 4.04492L2.4668 15.3096C2.17637 15.4927 2 15.8119 2 16.1553V39C2 41.7614 4.23858 44 7 44Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>`,
+    homeFilled: `<svg viewBox="0 0 46 46" width="21" height="21" fill="currentColor"><path d="M0 39C0 42.866 3.13401 46 7 46H12C13.6569 46 15 44.6569 15 43V30C15 28.3431 16.3431 27 18 27H27.5C29.1569 27 30.5 28.3431 30.5 30V43C30.5 44.6569 31.8431 46 33.5 46H39C42.866 46 46 42.866 46 39V16.1551C46 15.1249 45.4714 14.1667 44.5999 13.6173L26.7331 2.35348C24.4521 0.915455 21.5479 0.915451 19.2669 2.35348L1.4001 13.6173C0.528615 14.1667 0 15.1249 0 16.1551V39Z"/></svg>`,
+    search: `<svg viewBox="0 0 43 44" width="21" height="21" fill="none"><circle cx="17" cy="17" r="14.5" stroke="currentColor" stroke-width="5"/><line x1="28.5355" y1="30" x2="40" y2="41.4645" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
+    searchFilled: `<svg viewBox="0 0 43 44" width="21" height="21" fill="currentColor"><circle cx="17" cy="17" r="17"/><line x1="15.5334" y1="15.1218" x2="40.1218" y2="41.4666" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
+    library: `<svg viewBox="0 0 57 51" width="21" height="21" fill="none"><path d="M45 4H18C13.5817 4 10 7.58172 10 12V39C10 43.4183 13.5817 47 18 47H45C49.4183 47 53 43.4183 53 39V12C53 7.58172 49.4183 4 45 4Z" stroke="currentColor" stroke-width="5"/><line x1="2" y1="10" x2="2" y2="43" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M22 31.5C22 28.4624 24.4624 26 27.5 26H29.5C32.5376 26 35 28.4624 35 31.5C35 34.5376 32.5376 37 29.5 37H27.5C24.4624 37 22 34.5376 22 31.5Z" fill="currentColor"/><path d="M31 17C31 15.8954 31.8954 15 33 15C34.1046 15 35 15.8954 35 17V30C35 31.1046 34.1046 32 33 32C31.8954 32 31 31.1046 31 30V17Z" fill="currentColor"/><path d="M31 17C31 15.8954 31.8954 15 33 15H39C40.1046 15 41 15.8954 41 17C41 18.1046 40.1046 19 39 19H33C31.8954 19 31 18.1046 31 17Z" fill="currentColor"/></svg>`,
+    libraryFilled: `<svg viewBox="0 0 57 51" width="21" height="21" fill="currentColor"><line x1="2" y1="10" x2="2" y2="43" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M45 0.5C51.3513 0.5 56.5 5.64873 56.5 12V39C56.5 45.3513 51.3513 50.5 45 50.5H18C11.6487 50.5 6.5 45.3513 6.5 39V12C6.5 5.64873 11.6487 0.5 18 0.5H45ZM33 15C31.8954 15 31 15.8954 31 17V26.208C30.5231 26.0731 30.0201 26 29.5 26H27.5C24.4624 26 22 28.4624 22 31.5C22 34.5376 24.4624 37 27.5 37H29.5C32.5376 37 35 34.5376 35 31.5C35 31.1796 34.9705 30.8659 34.918 30.5605C34.9699 30.3825 35 30.1948 35 30V19H39C40.1046 19 41 18.1046 41 17C41 15.8954 40.1046 15 39 15H33Z"/></svg>`,
+    mochy: `<svg viewBox="55.67 50.42 135.16 135.16" width="28" height="28" fill="none"><path d="M163.5 96.3493C180.167 105.972 180.167 130.028 163.5 139.651L108 171.694C91.3333 181.316 70.5 169.288 70.5 150.043V85.9569C70.5 66.7119 91.3333 54.6838 108 64.3063L163.5 96.3493Z" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M97 112L108.5 98L120 112" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M110.325 125C111.871 133.439 121.868 148.704 142.944 149.92" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    play: `<svg viewBox="-1 -2 30 35" width="17" height="19" fill="currentColor"><path d="M25.2291 20.3919c3.6945-2.1078 3.6945-7.676 0-9.7838L7.83413 .683455C4.30091-1.33253.000003 1.35322.000002 5.57537L0 25.4247c0 4.2221 4.30091 6.9078 7.83413 4.8919l17.39497-9.9247z"/></svg>`,
+    pause: `<svg viewBox="0 0 28 33" width="17" height="19" fill="currentColor"><path d="M28 5.5C28 2.46243 25.4928 0 22.4 0c-3.0927 0-5.6 2.46243-5.6 5.5v22c0 3.0376 2.5073 5.5 5.6 5.5 3.0928 0 5.6-2.4624 5.6-5.5v-22zM11.2 5.5C11.2 2.46243 8.69279 0 5.6 0 2.50721 0 0 2.46243 0 5.5v22C0 30.5376 2.50721 33 5.6 33c3.09279 0 5.6-2.4624 5.6-5.5v-22z"/></svg>`,
+    prev: `<svg viewBox="0 -1 50 34" width="21" height="15" fill="currentColor"><path d="M3.90516 21.838c-3.667105-2.0192-3.667104-7.3532 0-9.3723L21.1712 2.95838c3.507-1.9312 7.7761.6416 7.7761 4.68618V26.6591c0 4.0446-4.2691 6.6173-7.7761 4.6862L3.90516 21.838z"/><path d="M24.9579 21.8381c-3.6671-2.0192-3.6671-7.3532 0-9.3724L42.224 2.95844C45.731 1.02724 50 3.60004 50 7.64463V26.6592c0 4.0445-4.269 6.6172-7.7761 4.6861l-17.266-9.5072z"/></svg>`,
+    next: `<svg viewBox="0 -1 50 34" width="21" height="15" fill="currentColor"><path d="M46.0948 10.162c3.6671 2.0192 3.6671 7.3532 0 9.3723l-17.266 9.5073c-3.507 1.9312-7.7761-.6416-7.7761-4.6862V5.34091c0-4.04458 4.2691-6.61727 7.7761-4.686182L46.0948 10.162z"/><path d="M25.0421 10.1619c3.6671 2.0192 3.6671 7.3532 0 9.3724L7.77605 29.0416C4.26903 30.9728 0 28.4 0 24.3554V5.34085C.000002 1.29627 4.26903-1.27642 7.77605.654667L25.0421 10.1619z"/></svg>`,
+    shuffle: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+    repeat: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    repeatOne: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="800" font-family="system-ui">1</text></svg>`,
+    heart: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+    heartFilled: `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+    lyrics: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="8.5" x2="16" y2="8.5"/><line x1="8" y1="12.5" x2="13" y2="12.5"/></svg>`,
+    queue: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg>`,
+    queueMusic: `<svg viewBox="0 0 960 960" width="19" height="19"><path fill="currentColor" d="M640,800Q590,800 555,765Q520,730 520,680Q520,630 555,595Q590,560 640,560Q651,560 661,561.5Q671,563 680,568L680,240L880,240L880,320L760,320L760,680Q760,730 725,765Q690,800 640,800ZM120,640L120,560L440,560L440,640L120,640ZM120,480L120,400L600,400L600,480L120,480ZM120,320L120,240L600,240L600,320L120,320Z"/></svg>`,
+    music: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+    volume: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
+    mute: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+    arrowLeft: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+    arrowRight: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+    more: `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+    plus: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    close: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
+    expand: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    sidebar: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="5.5" y1="9" x2="6.8" y2="9"/><line x1="5.5" y1="12" x2="6.8" y2="12"/></svg>`,
+    chevron: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 6 15.5 12 9.5 18"/></svg>`,
+    sidebarExpand: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="12.5" y1="12" x2="17" y2="12"/><line x1="14.75" y1="9.75" x2="17" y2="12"/><line x1="14.75" y1="14.25" x2="17" y2="12"/></svg>`,
+    swap: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v14M4.5 7.5L8 4l3.5 3.5M16 20V6M12.5 16.5L16 20l3.5-3.5"/></svg>`,
+    clock: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
+    sparkles: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>`,
+    graphicEq: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4,10v4"/><path d="M8,7v10"/><path d="M12,4v16"/><path d="M16,7v10"/><path d="M20,10v4"/></svg>`,
+    sliders: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4,10v4"/><path d="M8,7v10"/><path d="M12,4v16"/><path d="M16,7v10"/><path d="M20,10v4"/></svg>`,
+    flask: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9.5V3"/><path d="M7.5 15h9"/></svg>`,
+    mix: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 6-10 10-10h8"/><path d="M3 7c4 0 6 10 10 10h8"/></svg>`,
+    share: `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" stroke="currentColor" stroke-width="0.6" d="M15,5.63L20.66,12L15,18.37V15v-1h-1c-3.96,0 -7.14,1 -9.75,3.09c1.84,-4.07 5.11,-6.4 9.89,-7.1L15,9.86V9V5.63M14,3v6C6.22,10.13 3.11,15.33 2,21c2.78,-3.97 6.44,-6 12,-6v6l8,-9L14,3L14,3z"/></svg>`,
+    download: `<svg viewBox="0 0 960 960" width="20" height="20"><path fill="currentColor" d="M240,800Q207,800 183.5,776.5Q160,753 160,720L160,600L240,600L240,720L720,720L720,600L800,600L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800ZM480,640L280,440L336,382L440,486L440,160L520,160L520,486L624,382L680,440L480,640Z"/></svg>`,
+    info: `<svg viewBox="0 0 960 960" width="19" height="19"><path fill="currentColor" d="M440,680h80v-240h-80v240ZM480,360q17,0 28.5,-11.5T520,320q0,-17 -11.5,-28.5T480,280q-17,0 -28.5,11.5T440,320q0,17 11.5,28.5T480,360ZM480,880q-83,0 -156,-31.5T197,763q-54,-54 -85.5,-127T80,480q0,-83 31.5,-156T197,197q54,-54 127,-85.5T480,80q83,0 156,31.5T763,197q54,54 85.5,127T880,480q0,83 -31.5,156T763,763q-54,54 -127,85.5T480,880ZM480,800q134,0 227,-93t93,-227q0,-134 -93,-227t-227,-93q-134,0 -227,93t-93,227q0,134 93,227t227,93Z"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg>`,
     palette: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="12" cy="12" r="3"/></svg>`,
     layers: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 13 12 18 21 13"/><polyline points="3 17.5 12 22 21 17.5"/></svg>`,
-    folder: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
+    folder: `<svg viewBox="0 0 48 48" width="21" height="21" fill="none"><path d="M5 13C5 9.68629 7.68629 7 11 7H17.3431C18.9344 7 20.4606 7.63214 21.5858 8.75736L24.2426 11.4142C24.9928 12.1644 26.0101 12.5858 27.0711 12.5858H37C40.3137 12.5858 43 15.2721 43 18.5858V35C43 38.3137 40.3137 41 37 41H11C7.68629 41 5 38.3137 5 35V13Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>`,
+    folderFilled: `<svg viewBox="0 0 48 48" width="21" height="21" fill="currentColor"><path d="M3 13C3 8.58172 6.58172 5 11 5H17.3431C19.4649 5 21.4997 5.84285 23 7.34315L25.6569 10C26.0319 10.3751 26.5406 10.5858 27.0711 10.5858H37C41.4183 10.5858 45 14.1675 45 18.5858V35C45 39.4183 41.4183 43 37 43H11C6.58172 43 3 39.4183 3 35V13Z"/></svg>`,
     file: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>`,
-    edit: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
-    user: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 19.5c0-3.4 3.1-5.5 7-5.5s7 2.1 7 5.5"/></svg>`,
-    sync: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.3L21 8"/><polyline points="3 21 3 16 8 16"/><polyline points="21 3 21 8 16 8"/></svg>`,
-    check: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-    chevronLeft: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>`,
-    chevronRight: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`,
-    headphones: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.8"/><rect x="17" y="13" width="4" height="7" rx="1.8"/></svg>`,
-    pin: `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>`,
+    edit: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+    profile: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="8.5" r="3.6"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`,
+    user: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="8.5" r="3.6"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`,
+    chart: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="19" x2="6" y2="13"/><line x1="12" y1="19" x2="12" y2="6"/><line x1="18" y1="19" x2="18" y2="10"/></svg>`,
+    album: `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21,12A9,9 0 1,1 3,12A9,9 0 1,1 21,12"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14,12a2,2 0 1,1 -4,0a2,2 0 1,1 4,0"/></svg>`,
+    artist: `<svg viewBox="0 0 960 960" width="18" height="18"><path fill="currentColor" d="M740,400h140v80h-80v220q0,42 -29,71t-71,29q-42,0 -71,-29t-29,-71q0,-42 29,-71t71,-29q8,0 18,1.5t22,6.5v-208ZM120,800v-112q0,-35 17.5,-63t46.5,-43q62,-31 126,-46.5T440,520q42,0 83.5,6.5T607,546q-20,12 -36,29t-28,37q-26,-6 -51.5,-9t-51.5,-3q-57,0 -112,14t-108,40q-9,5 -14.5,14t-5.5,20v32h321q2,20 9.5,40t20.5,40L120,800ZM440,480q-66,0 -113,-47t-47,-113q0,-66 47,-113t113,-47q66,0 113,47t47,113q0,66 -47,113t-113,47ZM440,400q33,0 56.5,-23.5T520,320q0,-33 -23.5,-56.5T440,240q-33,0 -56.5,23.5T360,320q0,33 23.5,56.5T440,400Z"/></svg>`,
+    radio: `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M7.76,16.24C6.67,15.16 6,13.66 6,12s0.67,-3.16 1.76,-4.24l1.42,1.42C8.45,9.9 8,10.9 8,12c0,1.1 0.45,2.1 1.17,2.83L7.76,16.24zM16.24,16.24C17.33,15.16 18,13.66 18,12s-0.67,-3.16 -1.76,-4.24l-1.42,1.42C15.55,9.9 16,10.9 16,12c0,1.1 -0.45,2.1 -1.17,2.83L16.24,16.24zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2s2,-0.9 2,-2S13.1,10 12,10zM20,12c0,2.21 -0.9,4.21 -2.35,5.65l1.42,1.42C20.88,17.26 22,14.76 22,12s-1.12,-5.26 -2.93,-7.07l-1.42,1.42C19.1,7.79 20,9.79 20,12zM6.35,6.35L4.93,4.93C3.12,6.74 2,9.24 2,12s1.12,5.26 2.93,7.07l1.42,-1.42C4.9,16.21 4,14.21 4,12S4.9,7.79 6.35,6.35z"/></svg>`,
+    link: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg>`,
+    list: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="7" x2="19" y2="7"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/></svg>`,
+    plug: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path fill="currentColor" d="M16.01,7L16,3.5C16,2.95 15.55,2.5 15,2.5C14.45,2.5 14,2.95 14,3.5V7H10V3.5C10,2.95 9.55,2.5 9,2.5C8.45,2.5 8,2.95 8,3.5V7H7C5.9,7 5,7.9 5,9V12.5C5,15.24 6.95,17.52 9.54,18.02L10,21.5H14L14.46,18.02C17.05,17.52 19,15.24 19,12.5V9C19,7.9 18.1,7 17,7H16.01Z"/></svg>`,
+    sync: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>`,
+    check: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+    chevronLeft: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>`,
+    chevronRight: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`,
+    headphones: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.8"/><rect x="17" y="13" width="4" height="7" rx="1.8"/></svg>`,
+    pin: `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>`,
     pointer: `<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M6.5 4.2c0-1.1 1.2-1.8 2.1-1.2l11.6 7.8c.8.5.8 1.8 0 2.4L8.6 21c-.9.6-2.1-.1-2.1-1.2V4.2z"/></svg>`,
     gachaDie: (spinning) => `
       <svg class="gacha-die-svg ${spinning ? "spinning" : ""}" viewBox="0 0 21 21">
@@ -185,6 +197,10 @@
     shuffleEnabled: false,
     repeatMode: "off",
     lyricsBrowseId: null,
+    radioSeedId: null,
+    radioContinuation: null,
+    autoplayPromise: null,
+    autoplayMisses: 0,
 
     currentLyrics: null,
     lyricsCandidates: [],
@@ -454,7 +470,7 @@
     if (state.currentSong) {
       showError(`Stream error for "${state.currentSong.title}"`);
       const pb = state.settings.prefs?.playback;
-      if (pb && !pb.dontSkipOnFailure && state.queue.length > 1) {
+      if (pb && !pb.dontSkipOnFailure && (state.queue.length > 1 || isAutoplayEnabled())) {
         const timeoutMs = (pb.skipTimeoutSec || 6) * 1000;
         clearTimeout(audio._failSkipTimer);
         audio._failSkipTimer = setTimeout(() => {
@@ -525,32 +541,62 @@
 
   function injectAnimatedCoverVideo(songId, videoUrl) {
     if (!state.showFullPlayer || state.currentSong?.id !== songId || !videoUrl) return;
-    const deck = document.querySelector("#full-player .fp-cover-deck");
-    if (!deck) return;
-    const existing = deck.querySelector("#fp-cover-video");
-    if (existing && existing.getAttribute("src") === videoUrl) return;
-    existing?.remove();
-    const vid = document.createElement("video");
-    vid.id = "fp-cover-video";
-    vid.className = "fp-cover-video";
-    vid.src = videoUrl;
-    vid.autoplay = true;
-    vid.loop = true;
-    vid.muted = true;
-    vid.playsInline = true;
-    vid.preload = "auto";
-    const reveal = () => vid.classList.add("ready");
-    vid.addEventListener("loadeddata", reveal, { once: true });
-    vid.addEventListener("playing", reveal, { once: true });
-    vid.addEventListener("error", () => vid.remove(), { once: true });
-    const glare = deck.querySelector(".fp-cover-glare");
-    if (glare) deck.insertBefore(vid, glare);
-    else deck.appendChild(vid);
-    vid.play().catch(() => {});
+    const np = state.settings.prefs?.nowPlaying || {};
+    if (np.animatedCovers === false) return;
+    const fp = $("full-player");
+    const deck = fp?.querySelector(".fp-cover-deck");
+    if (deck) {
+      const existing = deck.querySelector("#fp-cover-video");
+      if (!existing || existing.getAttribute("src") !== videoUrl) {
+        existing?.remove();
+        const vid = document.createElement("video");
+        vid.id = "fp-cover-video";
+        vid.className = "fp-cover-video";
+        vid.src = videoUrl;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        const reveal = () => vid.classList.add("ready");
+        vid.addEventListener("loadeddata", reveal, { once: true });
+        vid.addEventListener("playing", reveal, { once: true });
+        vid.addEventListener("error", () => vid.remove(), { once: true });
+        const glare = deck.querySelector(".fp-cover-glare");
+        if (glare) deck.insertBefore(vid, glare);
+        else deck.appendChild(vid);
+        vid.play().catch(() => {});
+      }
+    }
+    if (fp && np.canvasBackground !== false) {
+      const existingBg = fp.querySelector("#fp-canvas-bg-video");
+      if (!existingBg || existingBg.getAttribute("src") !== videoUrl) {
+        existingBg?.remove();
+        const bgVid = document.createElement("video");
+        bgVid.id = "fp-canvas-bg-video";
+        bgVid.className = "fp-canvas-bg-video";
+        bgVid.src = videoUrl;
+        bgVid.autoplay = true;
+        bgVid.loop = true;
+        bgVid.muted = true;
+        bgVid.playsInline = true;
+        bgVid.preload = "auto";
+        const revealBg = () => bgVid.classList.add("ready");
+        bgVid.addEventListener("loadeddata", revealBg, { once: true });
+        bgVid.addEventListener("playing", revealBg, { once: true });
+        bgVid.addEventListener("error", () => bgVid.remove(), { once: true });
+        const amb = fp.querySelector("#ambient-canvas");
+        if (amb) amb.insertAdjacentElement("afterend", bgVid);
+        else fp.prepend(bgVid);
+        bgVid.play().catch(() => {});
+      }
+    }
   }
 
   async function loadAnimatedCoverForSong(song) {
     if (!song?.id) return;
+    const np = state.settings.prefs?.nowPlaying || {};
+    if (np.animatedCovers === false) return;
     const cached = animatedCoverCache.get(song.id);
     if (cached !== undefined) {
       if (cached?.videoUrl) {
@@ -586,10 +632,147 @@
     if (window.MochyAmbient) {
       ambientInst = new window.MochyAmbient(canvas);
       ambientInst.animated = state.settings.animatedBackgrounds !== false;
+      ambientInst.efficient = !!state.settings.prefs?.customisation?.efficientRendering;
       ambientInst.setPalette(state.palette, true);
       const coverUrl = currentCoverWarpUrl();
       if (coverUrl) ambientInst.setCover(coverUrl, true);
       ambientInst.render(performance.now(), true);
+    }
+  }
+
+  function isAutoplayEnabled() {
+    return state.settings.prefs?.playback?.autoplay !== false;
+  }
+
+  function appendAutoplayTracks(candidates) {
+    if (!Array.isArray(candidates) || !candidates.length) return 0;
+    const seen = new Set(state.queue.map((s) => s?.id).filter(Boolean));
+    const fresh = [];
+    for (const item of candidates) {
+      if (item && item.id && !seen.has(item.id)) {
+        seen.add(item.id);
+        fresh.push(item);
+      }
+    }
+    if (!fresh.length) return 0;
+    state.queue.push(...fresh);
+    state.unshuffledQueue.push(...fresh);
+    saveSessionQuiet();
+    if (state.rightPaneOpen && state.rightPaneTab === "queue") renderRightPane();
+    if (state.showFullPlayer && state.fullPlayerMode === "queue") renderFullPlayer();
+    return fresh.length;
+  }
+
+  async function fetchMoreAutoplayTracks({ urgent = false } = {}) {
+    if (!isAutoplayEnabled()) return 0;
+    if (state.autoplayPromise) return state.autoplayPromise;
+    if (!urgent && state.autoplayMisses >= 3) return 0;
+
+    const run = (async () => {
+      try {
+        const offline = !!window.MochyFeatures?.isOfflineMode?.();
+        const queueTail = state.queue.slice().reverse();
+        const ytSeed = queueTail.find((s) => s && s.id && !s.source) || (!state.currentSong?.source ? state.currentSong : null);
+        const lastSong = state.queue[state.queue.length - 1] || state.currentSong;
+
+        if (!offline && ytSeed) {
+          // 1. Continue existing radio or start a fresh YouTube Music Mix from the tail song
+          const useCont = state.radioContinuation && state.radioSeedId === ytSeed.id;
+          try {
+            const res = await invoke("yt_next", {
+              endpoint: {
+                videoId: ytSeed.id,
+                playlistId: `RDAMVM${ytSeed.id}`,
+                params: "wAEB",
+                index: null
+              },
+              continuation: useCont ? state.radioContinuation : null
+            });
+            if (res?.items?.length) {
+              state.radioSeedId = ytSeed.id;
+              state.radioContinuation = res.continuation || null;
+              const added = appendAutoplayTracks(res.items);
+              if (added > 0) {
+                state.autoplayMisses = 0;
+                return added;
+              }
+            }
+          } catch (_) {}
+
+          // 2. If radio continuation ran dry, seed a new radio from the latest track
+          if (useCont) {
+            try {
+              state.radioContinuation = null;
+              const res2 = await invoke("yt_next", {
+                endpoint: {
+                  videoId: ytSeed.id,
+                  playlistId: `RDAMVM${ytSeed.id}`,
+                  params: "wAEB",
+                  index: null
+                },
+                continuation: null
+              });
+              if (res2?.items?.length) {
+                state.radioSeedId = ytSeed.id;
+                state.radioContinuation = res2.continuation || null;
+                const added = appendAutoplayTracks(res2.items);
+                if (added > 0) {
+                  state.autoplayMisses = 0;
+                  return added;
+                }
+              }
+            } catch (_) {}
+          }
+
+          // 3. Fallback search for similar artist / song
+          if (lastSong) {
+            try {
+              const q = `${lastSong.artists?.[0]?.name || lastSong.title}`.trim();
+              const sr = await invoke("yt_search", { query: q, filter: "songs" });
+              const songs = (sr?.items || []).filter((i) => i.kind === "song" && i.data).map((i) => i.data);
+              const added = appendAutoplayTracks(songs.slice(0, 12));
+              if (added > 0) {
+                state.autoplayMisses = 0;
+                return added;
+              }
+            } catch (_) {}
+          }
+
+          // 4. Final online fallback: Vietnamese trending hits
+          try {
+            const vn = await invoke("yt_search", { query: "nhạc việt hot nhất hiện nay", filter: "songs" });
+            const songs = (vn?.items || []).filter((i) => i.kind === "song" && i.data).map((i) => i.data);
+            const added = appendAutoplayTracks(songs.slice(0, 15));
+            if (added > 0) {
+              state.autoplayMisses = 0;
+              return added;
+            }
+          } catch (_) {}
+        }
+
+        // 5. Offline / local fallback: append unqueued songs from home/library pool
+        const pool = extractHeroPool();
+        const addedLocal = appendAutoplayTracks(pool.slice(0, 15));
+        if (addedLocal > 0) {
+          state.autoplayMisses = 0;
+          return addedLocal;
+        }
+        state.autoplayMisses++;
+        return 0;
+      } finally {
+        state.autoplayPromise = null;
+      }
+    })();
+
+    state.autoplayPromise = run;
+    return run;
+  }
+
+  function ensureAutoplayQueue() {
+    if (!isAutoplayEnabled() || state.repeatMode === "one") return;
+    const remaining = state.queue.length - 1 - state.currentIndex;
+    if (remaining <= 3) {
+      fetchMoreAutoplayTracks({ urgent: false }).catch(() => {});
     }
   }
 
@@ -599,6 +782,10 @@
     if (queueSongs && state.settings.prefs?.playback?.keepShuffleOn === false) {
       state.shuffleEnabled = false;
     }
+
+    state.radioSeedId = null;
+    state.radioContinuation = null;
+    state.autoplayMisses = 0;
 
     if (queueSongs && queueSongs.length) {
       state.unshuffledQueue = queueSongs.slice();
@@ -637,6 +824,8 @@
       })
         .then((res) => {
           if (res && res.items && res.items.length > 1 && state.currentSong?.id === song.id) {
+            state.radioSeedId = song.id;
+            state.radioContinuation = res.continuation || null;
             state.unshuffledQueue = res.items.slice();
             if (state.shuffleEnabled) {
               const rest = res.items.filter((s) => s.id !== song.id);
@@ -652,9 +841,18 @@
             if (state.rightPaneOpen && state.rightPaneTab === "queue") {
               renderRightPane();
             }
+            if (state.showFullPlayer && state.fullPlayerMode === "queue") {
+              renderFullPlayer();
+            }
+          } else {
+            ensureAutoplayQueue();
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          ensureAutoplayQueue();
+        });
+    } else {
+      ensureAutoplayQueue();
     }
   }
 
@@ -895,6 +1093,7 @@
         })
         .catch(() => {});
       saveSessionQuiet();
+      ensureAutoplayQueue();
     } catch (err) {
       state.isLoadingStream = false;
       showError(`Could not play "${song.title}": ${err}`);
@@ -924,14 +1123,41 @@
     }
   }
 
-  function playNext(useCrossfade = false) {
+  async function playNext(useCrossfade = false) {
     if (!state.queue.length) return;
     if (state.currentIndex + 1 < state.queue.length) {
       state.currentIndex++;
       loadAndPlayCurrent(true, { crossfade: !!useCrossfade });
-    } else if (state.repeatMode === "all") {
+      ensureAutoplayQueue();
+      return;
+    }
+    if (state.repeatMode === "all") {
       state.currentIndex = 0;
       loadAndPlayCurrent(true, { crossfade: !!useCrossfade });
+      return;
+    }
+    if (isAutoplayEnabled()) {
+      await fetchMoreAutoplayTracks({ urgent: true });
+      if (state.currentIndex + 1 < state.queue.length) {
+        state.currentIndex++;
+        loadAndPlayCurrent(true, { crossfade: !!useCrossfade });
+        ensureAutoplayQueue();
+        return;
+      }
+      // Last-resort continuous playback: cycle through pool or wrap queue so music never dies
+      const pool = extractHeroPool().filter((s) => s.id !== state.currentSong?.id);
+      if (pool.length) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        state.queue.push(pick);
+        state.unshuffledQueue.push(pick);
+        state.currentIndex = state.queue.length - 1;
+        loadAndPlayCurrent(true, { crossfade: !!useCrossfade });
+        return;
+      }
+      if (state.queue.length > 0) {
+        state.currentIndex = 0;
+        loadAndPlayCurrent(true, { crossfade: !!useCrossfade });
+      }
     }
   }
 
@@ -971,11 +1197,22 @@
   let volSaveTimer = 0;
 
   function updateVolumeUiOnly() {
-    const pct = ((state.isMuted ? 0 : state.volume) * 100).toFixed(1) + "%";
+    const level = state.isMuted ? 0 : Math.max(0, Math.min(1, state.volume));
+    const pct = (level * 100).toFixed(1) + "%";
     const fill = $("fp-vol-fill") || document.querySelector("#fp-vol-track .slider-fill");
     if (fill) fill.style.width = pct;
     const muteBtn = $("fp-mute-btn");
     if (muteBtn) muteBtn.innerHTML = state.isMuted ? ICONS.mute : ICONS.volume;
+
+    // Vertical expanding Mochy-Desktop volume pill in full player corner
+    const pillFill = $("fp-vol-pill-fill");
+    if (pillFill) pillFill.style.height = pct;
+    const pillPct = $("fp-vol-pct");
+    if (pillPct) pillPct.textContent = `${Math.round(level * 100)}%`;
+    const pillIco = $("fp-vol-ico");
+    if (pillIco) pillIco.innerHTML = level <= 0.001 ? ICONS.mute : ICONS.volume;
+    const pillEl = $("fp-vol-pill");
+    if (pillEl) pillEl.setAttribute("aria-valuenow", String(Math.round(level * 100)));
   }
 
   function setVolume(vol) {
@@ -1097,7 +1334,8 @@
         : predicted + gap * (1 - Math.exp(-elapsed / 60));
     }
 
-    return lyricClock.smoothed / 1000 + currentLyricsOffsetMs / 1000;
+    const globalOffsetMs = Number(state.settings.prefs?.nowPlaying?.lyricsOffsetMs || 0);
+    return lyricClock.smoothed / 1000 + (currentLyricsOffsetMs + globalOffsetMs) / 1000;
   }
 
   let lastFrameTs = 0;
@@ -1334,10 +1572,10 @@
             <span class="sidebar-icon">${isSearch ? ICONS.searchFilled : ICONS.search}</span>
           </button>
           <button class="sidebar-row ${activeRoute?.type === "stats" ? "selected" : ""}" data-route="stats" title="Stats & 2026 Rewrap">
-            <span class="sidebar-icon">${ICONS.sparkles}</span>
+            <span class="sidebar-icon">${ICONS.chart}</span>
           </button>
           <button class="sidebar-row ${activeRoute?.type === "downloads" ? "selected" : ""}" data-route="downloads" title="Offline Downloads">
-            <span class="sidebar-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 19h16"/></svg></span>
+            <span class="sidebar-icon">${ICONS.download}</span>
           </button>
         </nav>
 
@@ -1364,10 +1602,10 @@
         <div class="sidebar-divider"></div>
 
         <div class="sidebar-footer">
-          <button class="sidebar-row" id="sidebar-audiolab-btn" title="Audio Lab & DSP Mixer">
-            <span class="sidebar-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="4" x2="5" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="19" y1="4" x2="19" y2="20"/><circle cx="5" cy="9" r="2.2" fill="currentColor"/><circle cx="12" cy="15" r="2.2" fill="currentColor"/><circle cx="19" cy="8" r="2.2" fill="currentColor"/></svg></span>
+          <button class="sidebar-row" id="sidebar-audiolab-btn" title="Sound & Audio Lab">
+            <span class="sidebar-icon">${ICONS.graphicEq}</span>
           </button>
-          <button class="sidebar-row ${activeRoute?.type === "profile" ? "selected" : ""}" id="sidebar-profile-btn" title="${esc((window.MochyFeatures?.getActiveProfile?.()?.name || state.settings.profileName || "Profile") + " · Settings")}">
+          <button class="sidebar-row ${activeRoute?.type === "profile" ? "selected" : ""}" id="sidebar-profile-btn" title="${esc((window.MochyFeatures?.getActiveProfile?.()?.name || state.settings.profileName || state.userName || "Profile") + " · Settings")}">
             <span class="sidebar-profile-avatar">
               ${(() => {
                 const av =
@@ -1377,7 +1615,7 @@
                   state.ytAuth?.avatar;
                 return av
                   ? `<img src="${esc(av)}" alt="" />`
-                  : `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="12" cy="8.5" r="3.6"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`;
+                  : ICONS.profile;
               })()}
             </span>
           </button>
@@ -4670,138 +4908,374 @@
     });
   }
 
-  let fpMotion = [];
+  // Physics-spring Now Playing flight ported from ryukeicii/Mochy-Desktop (player_flight.rs)
+  const FLIGHT_OPEN = [132.0, 0.84];
+  const FLIGHT_CLOSE = [170.0, 1.0];
+  const FLIGHT_PAGE_SINK = 0.09;
+  const FLIGHT_PAGE_ROUND = 30.0;
+  const FLIGHT_PAGE_DIM = 0.50;
+  const FLIGHT_SHEET_ROUND = 36.0;
+  const FLIGHT_COVER_ROUND = 18.0;
+  const FLIGHT_COVER_BEND = 0.11;
+  const FLIGHT_PILL_GONE = 0.24;
+  const FLIGHT_SUB_STEP = 1 / 240;
+
   let fpMotionLive = false;
+  const fpFlight = {
+    spring: { x: 0, v: 0 },
+    target: 0,
+    raf: 0,
+    lastTs: 0,
+    fromBody: null,
+    fromCover: null,
+    restPill: null,
+    restCover: null,
+    restRound: 18,
+    pillGhost: null,
+    dimEl: null,
+    onDone: null
+  };
 
   function reducedMotion() {
     return !!document.querySelector(".app-root.no-anim");
   }
 
-  function pillRect() {
-    const el = document.querySelector(".top-player-pill");
-    const r = el?.getBoundingClientRect();
-    if (r && r.width > 0) {
-      const br = parseFloat(getComputedStyle(el).borderRadius);
-      return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom, radius: isFinite(br) ? br : 16 };
+  function flightRamp(from, to, t) {
+    const u = clamp01((t - from) / Math.max(0.0001, to - from));
+    return u * u * (3 - 2 * u);
+  }
+
+  function stepFlightSpring(sp, target, stiffness, ratio, dt) {
+    const damping = 2 * ratio * Math.sqrt(stiffness);
+    let left = Math.min(0.5, Math.max(0, dt));
+    while (left > 0) {
+      const h = Math.min(FLIGHT_SUB_STEP, left);
+      sp.v += (-stiffness * (sp.x - target) - damping * sp.v) * h;
+      sp.x += sp.v * h;
+      left -= h;
     }
-    const w = Math.min(540, window.innerWidth - 48);
-    const left = (window.innerWidth - w) / 2;
-    const top = Math.max(24, window.innerHeight - 78);
-    return { left, top, width: w, height: 56, right: left + w, bottom: top + 56, radius: 16 };
+  }
+
+  function capturePillSpots() {
+    const pillEl = document.querySelector(".top-player-pill");
+    const artEl = document.querySelector(".top-np-art");
+    const pr = pillEl?.getBoundingClientRect();
+    let body;
+    if (pr && pr.width > 0 && pr.height > 0) {
+      body = { x: pr.left, y: pr.top, w: pr.width, h: pr.height };
+    } else {
+      const w = Math.min(540, window.innerWidth - 48);
+      body = { x: (window.innerWidth - w) / 2, y: 24, w, h: 56 };
+    }
+    const ar = artEl?.getBoundingClientRect();
+    let cover;
+    if (ar && ar.width > 0 && ar.height > 0) {
+      cover = { x: ar.left, y: ar.top, w: ar.width, h: ar.height };
+    } else {
+      const inset = body.h * 0.15;
+      cover = { x: body.x + inset, y: body.y + inset, w: body.h - inset * 2, h: body.h - inset * 2 };
+    }
+    return { body, cover, pillEl };
+  }
+
+  function ensureFlightDim() {
+    let dim = $("fp-page-dim");
+    if (!dim) {
+      dim = document.createElement("div");
+      dim.id = "fp-page-dim";
+      dim.className = "fp-page-dim";
+      $("shell-split")?.appendChild(dim);
+    }
+    return dim;
+  }
+
+  function clearFlightVisuals(resetShell = false) {
+    const fp = $("full-player");
+    if (fp) {
+      fp.style.clipPath = "";
+      fp.style.webkitClipPath = "";
+      fp.style.backgroundColor = "";
+      fp.style.backdropFilter = "";
+      fp.style.webkitBackdropFilter = "";
+      fp.classList.remove("fp-in-flight");
+      const deck = fp.querySelector(".fp-cover-deck, .poster-circle-art");
+      if (deck) {
+        deck.style.transform = "";
+        deck.style.borderRadius = "";
+        deck.style.boxShadow = "";
+        deck.style.transition = "";
+      }
+      const amb = fp.querySelector("#ambient-canvas");
+      if (amb) amb.style.opacity = "";
+      const bgVid = fp.querySelector("#fp-canvas-bg-video");
+      if (bgVid) bgVid.style.opacity = "";
+      fp.querySelectorAll(
+        ".full-player-topbar, .fp-top-discs, .fp-corner-stack, .fp-panel-shade, .fp-sq-shade, .fp-edge-reflection, .fp-right-column, .fp-left-column > :not(.fp-cover-deck), .fp-sq-info, .fp-edge-info, .fp-edge-shade, .poster-editorial, .poster-pills-dock, .lf-header, .lf-lyrics-stage, .lf-bottom-dock"
+      ).forEach((el) => {
+        el.style.opacity = "";
+        el.style.transform = "";
+      });
+    }
+    fpFlight.pillGhost?.remove();
+    fpFlight.pillGhost = null;
+
+    if (resetShell) {
+      const shell = $("shell-split");
+      if (shell) {
+        shell.style.transform = "";
+        shell.style.borderRadius = "";
+        shell.style.transition = "";
+      }
+      const topOverlay = $("top-overlay");
+      if (topOverlay) topOverlay.style.visibility = "";
+      const dim = $("fp-page-dim");
+      if (dim) dim.remove();
+    }
   }
 
   function stopFullPlayerMotion() {
-    fpMotion.forEach((a) => { try { a.cancel(); } catch (_) {} });
-    fpMotion = [];
+    if (fpFlight.raf) {
+      cancelAnimationFrame(fpFlight.raf);
+      fpFlight.raf = 0;
+    }
     fpMotionLive = false;
+    fpFlight.onDone = null;
   }
 
-  function coverFlip(fp, opening, ms, easing) {
+  function applyFlightFrame(tRaw) {
+    const fp = $("full-player");
+    const shell = $("shell-split");
+    if (!fp || !fpFlight.fromBody || !fpFlight.fromCover) return;
+
+    const t = Math.max(0, tRaw);
+    const along = clamp01(t);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const fromB = fpFlight.fromBody;
+    const fromC = fpFlight.fromCover;
+
+    // 1. Background page sink (sunk)
+    if (shell) {
+      shell.style.transition = "none";
+      if (along <= 0.001) {
+        shell.style.transform = "";
+        shell.style.borderRadius = "";
+      } else {
+        const sc = 1 - FLIGHT_PAGE_SINK * along;
+        const rad = FLIGHT_PAGE_ROUND * Math.min(1, along * 4);
+        shell.style.transform = `scale(${sc.toFixed(4)})`;
+        shell.style.borderRadius = `${rad.toFixed(1)}px`;
+      }
+    }
+    if (fpFlight.dimEl) {
+      fpFlight.dimEl.style.opacity = (FLIGHT_PAGE_DIM * along).toFixed(3);
+    }
+
+    // Hide real pill while flight is above 0.001
+    const topOverlay = $("top-overlay");
+    if (topOverlay) {
+      topOverlay.style.visibility = along > 0.001 ? "hidden" : "";
+    }
+
+    // 2. Growing sheet from pill rect to viewport (sheet + paint_sheet)
+    const sx = fromB.x + (0 - fromB.x) * along;
+    const sy = fromB.y + (0 - fromB.y) * along;
+    const sw = fromB.w + (vw - fromB.w) * along;
+    const sh = fromB.h + (vh - fromB.h) * along;
+    const sheetRound = fromB.h * 0.5 * (1 - along) + FLIGHT_SHEET_ROUND * Math.sin(Math.PI * along);
+    const topIn = Math.max(0, sy);
+    const rightIn = Math.max(0, vw - (sx + sw));
+    const bottomIn = Math.max(0, vh - (sy + sh));
+    const leftIn = Math.max(0, sx);
+    const clip = `inset(${topIn.toFixed(1)}px ${rightIn.toFixed(1)}px ${bottomIn.toFixed(1)}px ${leftIn.toFixed(1)}px round ${Math.max(0, sheetRound).toFixed(1)}px)`;
+    fp.style.clipPath = clip;
+    fp.style.webkitClipPath = clip;
+
+    // 3. Cover arc flight (cover + cover_shadow)
     const deck = fp.querySelector(".fp-cover-deck, .poster-circle-art");
-    const art = document.querySelector(".top-np-art");
-    if (!deck || !art || !deck.offsetWidth) return null;
-    const a = art.getBoundingClientRect();
-    const end = deck.getBoundingClientRect();
-    if (!end.width || !end.height) return null;
-    const rest = getComputedStyle(deck);
-    const scale = Math.max(0.06, a.width / end.width);
-    const dx = a.left + a.width / 2 - (end.left + end.width / 2);
-    const dy = a.top + a.height / 2 - (end.top + end.height / 2);
-    const small = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-    const big = rest.transform === "none" ? "translate3d(0,0,0) scale(1)" : rest.transform;
-    const frames = [
-      { transform: small, borderRadius: `${Math.min(48, 9 / scale).toFixed(1)}px`, opacity: 0.72 },
-      { transform: big, borderRadius: rest.borderRadius, opacity: 1 }
-    ];
-    return deck.animate(opening ? frames : frames.slice().reverse(), {
-      duration: ms,
-      easing,
-      fill: opening ? "backwards" : "forwards"
+    const rest = fpFlight.restCover;
+    let curCover = null;
+    if (deck && rest && rest.w > 0 && rest.h > 0) {
+      const lean = FLIGHT_COVER_BEND * Math.sin(Math.PI * clamp01(t / 0.7));
+      const cw = Math.max(4, fromC.w + (rest.w - fromC.w) * t);
+      const ch = Math.max(4, fromC.h + (rest.h - fromC.h) * t);
+      const cx = fromC.x + (rest.x - fromC.x) * t;
+      const cy = fromC.y + (rest.y - fromC.y) * t + lean * rest.h * 0.5;
+      curCover = { x: cx, y: cy, w: cw, h: ch };
+
+      const scaleX = cw / rest.w;
+      const scaleY = ch / rest.h;
+      const dx = cx + cw * 0.5 - (rest.x + rest.w * 0.5);
+      const dy = cy + ch * 0.5 - (rest.y + rest.h * 0.5);
+      const covRound = (9 + (fpFlight.restRound - 9) * along) + FLIGHT_COVER_ROUND * Math.sin(Math.PI * along);
+      const invScale = 1 / Math.max(0.08, Math.min(scaleX, scaleY));
+      const lift = Math.sin(Math.PI * along);
+
+      deck.style.transition = "none";
+      deck.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)})`;
+      deck.style.borderRadius = `${Math.min(rest.w * 0.5, covRound * invScale).toFixed(1)}px`;
+      deck.style.boxShadow = lift > 0.01
+        ? `0 ${(0.05 * rest.h).toFixed(1)}px 40px rgba(0, 0, 0, ${(0.45 * lift).toFixed(3)})`
+        : "";
+    }
+
+    // 4. Pill words & buttons riding alongside cover for t in [0, 0.24] (carry_pill)
+    if (fpFlight.pillGhost) {
+      const pillShown = 1 - flightRamp(0.0, FLIGHT_PILL_GONE, t);
+      if (pillShown <= 0.002) {
+        fpFlight.pillGhost.style.opacity = "0";
+      } else {
+        const dx = curCover ? (curCover.x + curCover.w) - (fromC.x + fromC.w) : 0;
+        const dy = curCover ? (curCover.y + curCover.h * 0.5) - (fromC.y + fromC.h * 0.5) : 0;
+        fpFlight.pillGhost.style.opacity = pillShown.toFixed(3);
+        fpFlight.pillGhost.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      }
+    }
+
+    // 5. Staggered content rises (rise)
+    const washAlpha = flightRamp(0.06, 0.45, t);
+    const amb = fp.querySelector("#ambient-canvas");
+    if (amb) amb.style.opacity = washAlpha.toFixed(3);
+    const bgVid = fp.querySelector("#fp-canvas-bg-video");
+    if (bgVid) bgVid.style.opacity = washAlpha.toFixed(3);
+
+    const rightRise = flightRamp(0.40, 0.92, t);
+    const rightY = (46 * (1 - rightRise)).toFixed(1);
+    fp.querySelectorAll(".fp-right-column, .full-player-topbar, .fp-top-discs, .fp-corner-stack, .poster-editorial, .lf-header, .lf-lyrics-stage").forEach((el) => {
+      el.style.opacity = rightRise.toFixed(3);
+      el.style.transform = `translate3d(0, ${rightY}px, 0)`;
+    });
+
+    const shadeAlpha = flightRamp(0.25, 0.92, t);
+    fp.querySelectorAll(".fp-panel-shade, .fp-sq-shade, .fp-edge-reflection").forEach((el) => {
+      el.style.opacity = shadeAlpha.toFixed(3);
+    });
+
+    const infoRise = flightRamp(0.45, 0.95, t);
+    const infoY = (40 * (1 - infoRise)).toFixed(1);
+    fp.querySelectorAll(".fp-left-column > :not(.fp-cover-deck), .fp-sq-info, .fp-edge-info, .fp-edge-shade, .poster-pills-dock, .lf-bottom-dock").forEach((el) => {
+      el.style.opacity = infoRise.toFixed(3);
+      el.style.transform = `translate3d(0, ${infoY}px, 0)`;
     });
   }
 
   function playFullPlayerMotion(opening, done) {
     const fp = $("full-player");
     const appEl = $("app");
-    stopFullPlayerMotion();
-    if (opening) {
-      appEl?.classList.add("fp-backdrop-open");
-    } else {
-      appEl?.classList.remove("fp-backdrop-open");
-    }
-    if (reducedMotion()) {
+    if (!fp) {
       done?.();
       return;
     }
-    const pill = pillRect();
-    const closed = `inset(${pill.top.toFixed(1)}px ${(window.innerWidth - pill.right).toFixed(1)}px ${(window.innerHeight - pill.bottom).toFixed(1)}px ${pill.left.toFixed(1)}px round ${pill.radius.toFixed(1)}px)`;
-    const open = "inset(0px 0px 0px 0px round 0px)";
-    const ms = opening ? 560 : 400;
-    const easing = opening ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.32, 0.72, 0, 1)";
-    const fill = opening ? "backwards" : "forwards";
-    const run = (el, frames, opts) => {
-      if (!el) return null;
-      const list = opening ? frames : frames.slice().reverse();
-      return el.animate(list, { fill, easing, ...opts });
-    };
 
-    fpMotionLive = true;
-    const main = run(
-      fp,
-      [
-        { clipPath: closed, opacity: 0.88, transform: "translate3d(0, 10px, 0) scale(0.99)" },
-        { clipPath: open, opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-      ],
-      { duration: ms }
-    );
-    const parts = [main, coverFlip(fp, opening, ms, easing)];
-
-    const rise = [
-      { opacity: 0, transform: "translate3d(0, 18px, 0) scale(0.985)" },
-      { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-    ];
-    const lift = opening
-      ? { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-      : { duration: 150, easing: "ease-in" };
-
-    if (!opening) {
-      parts.push(
-        run(
-          fp.querySelector("#ambient-canvas"),
-          [{ opacity: 0 }, { opacity: 1 }],
-          { duration: 220, delay: 0 }
-        )
-      );
-    }
-    parts.push(
-      run(
-        fp.querySelector(".full-player-topbar"),
-        [{ opacity: 0, transform: "translate3d(0, -10px, 0)" }, { opacity: 1, transform: "translate3d(0, 0, 0)" }],
-        { ...lift, delay: opening ? 140 : 0 }
-      )
-    );
-    const items = fp.querySelectorAll(
-      ".fp-left-column > :not(.fp-cover-deck), .fp-right-column, .poster-editorial, .poster-pills-dock, .lf-header, .lf-lyrics-stage, .lf-bottom-dock"
-    );
-    items.forEach((el, i) =>
-      parts.push(run(el, rise, { ...lift, delay: opening ? 110 + Math.min(i, 5) * 42 : 0 }))
-    );
-
-    fpMotion = parts.filter(Boolean);
-    main.onfinish = () => {
-      fpMotionLive = false;
-      if (opening) {
-        stopFullPlayerMotion();
-        ambientInst?.render(performance.now(), true);
-      }
+    if (reducedMotion()) {
+      stopFullPlayerMotion();
+      fpFlight.spring = { x: opening ? 1 : 0, v: 0 };
+      fpFlight.target = opening ? 1 : 0;
+      appEl?.classList.toggle("fp-backdrop-open", opening);
+      clearFlightVisuals(!opening);
+      if (opening) ambientInst?.render(performance.now(), true);
       done?.();
+      return;
+    }
+
+    const wasMidFlight = fpMotionLive && fpFlight.fromBody && fpFlight.fromCover && fpFlight.restCover;
+    fpFlight.target = opening ? 1 : 0;
+    fpFlight.onDone = done || null;
+
+    if (!wasMidFlight) {
+      // Capture resting pill coordinates while unscaled (opening), and reuse on close
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let spots;
+      if (opening || !fpFlight.restPill || fpFlight.restPill.vw !== vw || fpFlight.restPill.vh !== vh) {
+        spots = capturePillSpots();
+        if (opening) {
+          fpFlight.restPill = { body: spots.body, cover: spots.cover, vw, vh };
+        }
+      } else {
+        const pillEl = document.querySelector(".top-player-pill");
+        spots = { body: fpFlight.restPill.body, cover: fpFlight.restPill.cover, pillEl };
+      }
+      fpFlight.fromBody = spots.body;
+      fpFlight.fromCover = spots.cover;
+      fpFlight.spring = { x: opening ? 0 : 1, v: 0 };
+
+      clearFlightVisuals(false);
+      fp.classList.add("fp-in-flight");
+      const deck = fp.querySelector(".fp-cover-deck, .poster-circle-art");
+      if (deck) {
+        const dr = deck.getBoundingClientRect();
+        const cs = getComputedStyle(deck);
+        fpFlight.restCover = { x: dr.left, y: dr.top, w: dr.width, h: dr.height };
+        fpFlight.restRound = parseFloat(cs.borderRadius) || 0;
+      } else {
+        fpFlight.restCover = null;
+      }
+
+      fpFlight.dimEl = ensureFlightDim();
+
+      // Build ghost copy of pill content that rides inside the sheet
+      fpFlight.pillGhost?.remove();
+      if (spots.pillEl) {
+        const ghost = spots.pillEl.cloneNode(true);
+        ghost.removeAttribute("id");
+        ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+        ghost.classList.add("fp-pill-ghost");
+        ghost.style.left = `${spots.body.x.toFixed(1)}px`;
+        ghost.style.top = `${spots.body.y.toFixed(1)}px`;
+        ghost.style.width = `${spots.body.w.toFixed(1)}px`;
+        ghost.style.height = `${spots.body.h.toFixed(1)}px`;
+        const ghostArt = ghost.querySelector(".top-np-art");
+        if (ghostArt) ghostArt.style.visibility = "hidden";
+        fp.appendChild(ghost);
+        fpFlight.pillGhost = ghost;
+      }
+    }
+
+    appEl?.classList.toggle("fp-backdrop-open", opening);
+    fpMotionLive = true;
+    fpFlight.lastTs = performance.now();
+
+    applyFlightFrame(fpFlight.spring.x);
+
+    if (fpFlight.raf) return;
+    const step = (now) => {
+      const dt = Math.min(0.5, Math.max(0.001, (now - fpFlight.lastTs) / 1000));
+      fpFlight.lastTs = now;
+      const isOpening = fpFlight.target === 1;
+      const [stiff, ratio] = isOpening ? FLIGHT_OPEN : FLIGHT_CLOSE;
+      stepFlightSpring(fpFlight.spring, fpFlight.target, stiff, ratio, dt);
+      applyFlightFrame(fpFlight.spring.x);
+
+      const settled =
+        Math.abs(fpFlight.spring.x - fpFlight.target) < 0.005 &&
+        Math.abs(fpFlight.spring.v) < 0.035;
+
+      if (settled) {
+        fpFlight.spring = { x: fpFlight.target, v: 0 };
+        fpFlight.raf = 0;
+        fpMotionLive = false;
+        const finishCb = fpFlight.onDone;
+        fpFlight.onDone = null;
+        if (isOpening) {
+          clearFlightVisuals(false);
+          ambientInst?.render(performance.now(), true);
+        } else {
+          clearFlightVisuals(true);
+        }
+        finishCb?.();
+        return;
+      }
+      fpFlight.raf = requestAnimationFrame(step);
     };
+    fpFlight.raf = requestAnimationFrame(step);
   }
 
   function closeFullPlayerNow() {
     const fp = $("full-player");
     $("app")?.classList.remove("fp-backdrop-open");
     stopFullPlayerMotion();
+    clearFlightVisuals(true);
     fp.classList.add("hidden");
     fp.innerHTML = "";
     if (ambientInst) {
@@ -4815,13 +5289,17 @@
     state.showFullPlayer = !state.showFullPlayer;
     if (state.showFullPlayer) {
       clearTimeout(heroAutoTimer);
-      stopFullPlayerMotion();
+      const wasClosingMidFlight = fpMotionLive && !fp.classList.contains("hidden");
       fp.classList.remove("hidden");
-      renderFullPlayer();
+      if (!wasClosingMidFlight) {
+        renderFullPlayer();
+      }
       playFullPlayerMotion(true);
       if (state.currentSong) loadAnimatedCoverForSong(state.currentSong);
     } else {
+      window.MochyPlayerStyles?.onClose?.();
       fp.querySelector("#fp-cover-video")?.pause();
+      fp.querySelector("#fp-canvas-bg-video")?.pause();
       playFullPlayerMotion(false, closeFullPlayerNow);
       scheduleHeroAutoAdvance();
     }
@@ -4834,6 +5312,7 @@
     if (playBtn && window.MochyTransport) {
       playBtn.replaceChildren(window.MochyTransport.playGlyph("fp-play", state.isPlaying, ICONS.play, ICONS.pause));
     }
+    window.MochyPlayerStyles?.syncPlayState?.(state.isPlaying);
   }
 
   function renderFullPlayer() {
@@ -4934,24 +5413,54 @@
     const layer = $("popover-layer");
     clearTimeout(popoverCloseTimer);
     layer.classList.remove("hidden", "closing");
-    const left = Math.min(window.innerWidth - 276, Math.max(12, anchorRect.right + 10));
-    const auth = state.ytAuth || {};
+    const left = Math.min(window.innerWidth - 284, Math.max(12, anchorRect.right + 12));
+    const activeProf = window.MochyFeatures?.getActiveProfile?.();
+    const allProfiles = window.MochyFeatures?.getProfiles?.() || [];
+    const others = allProfiles.filter((p) => p && (!activeProf || p.id !== activeProf.id));
+    const displayName =
+      activeProf?.name ||
+      state.settings.profileName ||
+      state.ytAuth?.name ||
+      state.userName ||
+      "You";
+    const avatarUrl =
+      activeProf?.avatar ||
+      state.settings.prefs?.integrations?.discordProfile?.avatarDataUrl ||
+      state.settings.prefs?.integrations?.discordProfile?.avatarUrl ||
+      state.ytAuth?.avatar ||
+      null;
 
     layer.innerHTML = `
-      <div class="popover-card pop-from-bl" style="left:${left}px;bottom:14px;top:auto;width:260px;max-height:calc(100vh - 28px);overflow-y:auto;" id="popover-card-inner">
-        <div class="pop-rows">
-          <button data-pr="profile">${ICONS.user}<span>${auth.signedIn ? esc(auth.name || "Profile") : "Profile & Account"}</span></button>
-          ${!auth.signedIn ? `<button data-pr="yt-login">${ICONS.sync}<span>Sign in to YouTube Music</span></button>` : ""}
-          <button data-pr="stats">${ICONS.sparkles}<span>Stats & 2026 Rewrap</span></button>
-          <button data-pr="liked">${ICONS.heart}<span>Liked songs</span></button>
-          <button data-pr="downloads">${ICONS.download}<span>Offline Downloads</span></button>
-          <div class="ctx-sep"></div>
-          <button data-pr="audiolab">${ICONS.sliders}<span>Audio Lab & Mixer</span></button>
-          <button data-pr="mixit">${ICONS.mix}<span>MixIt Transitions</span></button>
-          <button data-pr="import">${ICONS.plus}<span>Import Playlists</span></button>
-          <div class="ctx-sep"></div>
-          <button data-pr="settings">${ICONS.settings}<span>Settings…</span></button>
-          <button data-pr="about">${ICONS.info}<span>About Mochy 1.0.0</span></button>
+      <div class="popover-card profile-menu-card pop-from-bl" style="left:${left}px;bottom:14px;top:auto;" id="popover-card-inner">
+        <div class="pm-hero" id="pm-hero-btn" role="button" tabindex="0">
+          <div class="pm-avatar">
+            ${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="" />` : ICONS.profile}
+          </div>
+          <div class="pm-name">${esc(displayName)}</div>
+          <button type="button" class="pm-your-page" id="pm-your-page-btn">Your page</button>
+        </div>
+        <div class="pm-rows">
+          <button type="button" class="pm-row" id="pm-settings-btn">
+            <span class="pm-row-ico">${ICONS.settings}</span>
+            <span class="pm-row-lbl">Settings</span>
+          </button>
+          ${others
+            .map((p) => {
+              const init = (p.name || "?").trim().slice(0, 1).toUpperCase();
+              const av = p.avatar
+                ? `<img class="pm-mini-av" src="${esc(p.avatar)}" alt="" />`
+                : `<span class="pm-mini-av">${esc(init)}</span>`;
+              return `
+                <button type="button" class="pm-row" data-pm-switch="${esc(p.id)}" data-pm-pin="${p.hasPin ? "1" : "0"}">
+                  <span class="pm-row-ico">${av}</span>
+                  <span class="pm-row-lbl">${esc(p.name)}</span>
+                </button>`;
+            })
+            .join("")}
+          <button type="button" class="pm-row" id="pm-add-btn">
+            <span class="pm-row-ico">${ICONS.plus}</span>
+            <span class="pm-row-lbl">Add someone</span>
+          </button>
         </div>
       </div>
     `;
@@ -4962,17 +5471,41 @@
       if (!e.target.closest("#popover-card-inner")) closePopover();
     };
 
-    layer.querySelectorAll("[data-pr]").forEach((btn) => {
-      btn.onclick = () => {
-        const what = btn.dataset.pr;
+    const goProfile = () => {
+      closePopover();
+      pushRoute({ type: "profile" });
+    };
+    $("pm-hero-btn")?.addEventListener("click", goProfile);
+    $("pm-your-page-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goProfile();
+    });
+    $("pm-settings-btn")?.addEventListener("click", () => {
+      closePopover();
+      openSettings();
+    });
+    $("pm-add-btn")?.addEventListener("click", () => {
+      closePopover();
+      openSettings("profiles");
+    });
+
+    layer.querySelectorAll("[data-pm-switch]").forEach((btn) => {
+      btn.onclick = async () => {
+        const pid = btn.dataset.pmSwitch;
+        const needsPin = btn.dataset.pmPin === "1";
         closePopover();
-        if (what === "profile" || what === "stats" || what === "liked" || what === "downloads") pushRoute({ type: what });
-        else if (what === "yt-login") invoke("yt_auth_open_login").catch((e) => showError(String(e)));
-        else if (what === "audiolab") openSettings("audio_lab", null);
-        else if (what === "mixit") window.MochyFeatures?.openMixItModal(appContext());
-        else if (what === "import") window.MochyFeatures?.openImporterModal(appContext());
-        else if (what === "settings") openSettings();
-        else if (what === "about") window.MochyFeatures?.openAboutAppModal(appContext());
+        let pin = null;
+        if (needsPin) {
+          pin = window.prompt("Enter profile PIN:");
+          if (pin === null) return;
+        }
+        try {
+          const [snap, newSettings, profiles] = await invoke("profile_switch", { id: pid, pin });
+          if (profiles) window.MochyFeatures?.setProfiles?.(profiles);
+          appContext().onProfileSwitched?.(snap, newSettings);
+        } catch (err) {
+          showError(String(err));
+        }
       };
     });
   }
@@ -5207,10 +5740,14 @@
       appEl.classList.toggle("no-element-blur", cu.elementBlur === false);
       appEl.classList.toggle("no-anim", cu.animationEnabled === false);
       appEl.classList.toggle("hide-romaji", prefs.nowPlaying?.showRomaji === false);
+      appEl.classList.toggle("show-scrollbars", !!cu.scrollBars);
+      appEl.classList.toggle("efficient-render", !!cu.efficientRendering);
+      appEl.dataset.blurQuality = cu.blurQuality || "low";
     }
 
     if (ambientInst) {
       ambientInst.animated = state.settings.animatedBackgrounds !== false;
+      ambientInst.efficient = !!cu.efficientRendering;
     }
     if (state.showFullPlayer) renderFullPlayer();
     if (state.rightPaneOpen) renderRightPane();
@@ -5234,6 +5771,61 @@
       getSettings: () => state.settings,
       getStreamMeta: () => state.currentStreamMeta,
       getLyricsOffsetMs: () => currentLyricsOffsetMs,
+      setLyricsOffsetMs: async (ms) => {
+        const clamped = Math.max(-5000, Math.min(5000, Math.round(Number(ms) || 0)));
+        currentLyricsOffsetMs = clamped;
+        if (state.currentSong?.id) {
+          await invoke("lyrics_set_offset", { songId: state.currentSong.id, offsetMs: clamped }).catch(() => {});
+        }
+      },
+      openLyricsPickerPopover,
+      isWindowFullscreen: async () => {
+        try {
+          const appWin = window.__TAURI__?.window?.getCurrentWindow?.();
+          if (appWin?.isFullscreen) return !!(await appWin.isFullscreen());
+        } catch (_) {}
+        return !!document.fullscreenElement;
+      },
+      toggleWindowFullscreen: async () => {
+        try {
+          const appWin = window.__TAURI__?.window?.getCurrentWindow?.();
+          if (appWin?.isFullscreen && appWin?.setFullscreen) {
+            const cur = await appWin.isFullscreen();
+            await appWin.setFullscreen(!cur);
+            return !cur;
+          }
+        } catch (_) {}
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+            return false;
+          }
+          await document.documentElement.requestFullscreen();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      },
+      clearQueueHistory: () => {
+        if (state.currentIndex <= 0) return;
+        state.queue = state.queue.slice(state.currentIndex);
+        state.currentIndex = 0;
+        saveSessionQuiet();
+        if (state.rightPaneOpen && state.rightPaneTab === "queue") renderRightPane();
+        if (state.showFullPlayer) renderFullPlayer();
+      },
+      removeFromQueue: (idx) => {
+        if (idx <= state.currentIndex || idx >= state.queue.length) return;
+        state.queue.splice(idx, 1);
+        saveSessionQuiet();
+        if (state.rightPaneOpen && state.rightPaneTab === "queue") renderRightPane();
+        if (state.showFullPlayer) renderFullPlayer();
+      },
+      playQueueIndex: (idx) => {
+        if (idx < 0 || idx >= state.queue.length) return;
+        state.currentIndex = idx;
+        loadAndPlayCurrent(true);
+      },
       getAnimatedCoverUrl,
       songThumb,
       sizedCover,
@@ -5795,7 +6387,14 @@
     try {
       const home = await invoke("yt_home", { params: null });
       state.homeLoading = false;
-      state.homePage = home;
+      state.homePage = home || { sections: [], chips: [], continuation: null };
+
+      const homeSongs = [];
+      for (const sec of state.homePage.sections || []) {
+        for (const item of sec.items || []) {
+          if (item.kind === "song" && item.data) homeSongs.push(item.data);
+        }
+      }
 
       const seedCandidates = [
         ...(state.library.recap?.topSongs || []).slice(0, 2).map((e) => e.song),
@@ -5820,9 +6419,62 @@
           })
           .catch(() => {});
       }
+
+      // Ensure default Vietnamese hits appear even for brand-new libraries or sparse feeds
+      if (homeSongs.length < 6 || (!seeds.length && state.quickPicks.length < 6)) {
+        invoke("yt_search", { query: "V-Pop nhạc việt thịnh hành", filter: "songs" })
+          .then((sr) => {
+            const vnSongs = (sr?.items || [])
+              .filter((i) => i.kind === "song" && i.data && songThumb(i.data))
+              .map((i) => i.data);
+            if (!vnSongs.length) return;
+            if (!state.quickPicks.length) {
+              state.quickPicks = vnSongs.slice(0, 12);
+            }
+            if (homeSongs.length < 6) {
+              state.homePage = state.homePage || { sections: [], chips: [], continuation: null };
+              const exists = (state.homePage.sections || []).some((s) => s.title === "Nhạc Việt nổi bật");
+              if (!exists) {
+                state.homePage.sections = [
+                  {
+                    title: "Nhạc Việt nổi bật",
+                    label: "Việt Nam",
+                    items: vnSongs.slice(0, 16).map((d) => ({ kind: "song", data: d })),
+                    layout: "grid"
+                  },
+                  ...(state.homePage.sections || [])
+                ];
+              }
+            }
+            renderHomeTab();
+          })
+          .catch(() => {});
+      }
+
       renderHomeTab();
     } catch (_) {
       state.homeLoading = false;
+      try {
+        const sr = await invoke("yt_search", { query: "V-Pop nhạc việt thịnh hành", filter: "songs" });
+        const vnSongs = (sr?.items || [])
+          .filter((i) => i.kind === "song" && i.data && songThumb(i.data))
+          .map((i) => i.data);
+        if (vnSongs.length) {
+          state.quickPicks = vnSongs.slice(0, 12);
+          state.homePage = {
+            sections: [
+              {
+                title: "Nhạc Việt nổi bật",
+                label: "Việt Nam",
+                items: vnSongs.slice(0, 16).map((d) => ({ kind: "song", data: d })),
+                layout: "grid"
+              }
+            ],
+            chips: [],
+            continuation: null
+          };
+        }
+      } catch (_) {}
       renderHomeTab();
     }
   }

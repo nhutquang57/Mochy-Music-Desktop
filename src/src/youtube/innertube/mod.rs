@@ -160,7 +160,7 @@ impl InnerTube {
             .post(&url)
             .header("Content-Type", "application/json")
             .header("User-Agent", client.user_agent)
-            .header("Accept-Language", "en-US,en;q=0.9")
+            .header("Accept-Language", "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7")
             .header("X-Goog-Api-Format-Version", "1")
             .header("X-YouTube-Client-Name", client.id)
             .header("X-YouTube-Client-Version", client.version)

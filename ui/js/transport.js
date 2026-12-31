@@ -121,8 +121,8 @@
   function createSkipGlyph(backwards) {
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 -1 50 34");
-    svg.setAttribute("width", "17");
-    svg.setAttribute("height", "12");
+    svg.setAttribute("width", "21");
+    svg.setAttribute("height", "15");
     svg.setAttribute("fill", "currentColor");
     svg.classList.add("tp-skip");
     const root = document.createElementNS(NS, "g");

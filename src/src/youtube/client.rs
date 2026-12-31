@@ -65,8 +65,8 @@ impl YouTubeClient {
         let mut client = json!({
             "clientName": self.name,
             "clientVersion": self.version,
-            "gl": "US",
-            "hl": "en",
+            "gl": "VN",
+            "hl": "vi",
         });
         if let Some(map) = client.as_object_mut() {
             if let Some(v) = self.os_name {

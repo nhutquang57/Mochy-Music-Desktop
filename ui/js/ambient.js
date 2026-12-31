@@ -159,6 +159,7 @@ void main() {
       this.target = this.current.map((c) => c.slice());
       this.last = 0;
       this.animated = true;
+      this.efficient = false;
       this.coverUrl = "";
       this.coverReqId = 0;
       this.hasCover = 0;
@@ -295,12 +296,14 @@ void main() {
     render(now, force) {
       const gl = this.gl;
       if (!gl) return;
-      if (!force && (document.hidden || now - this.last < FRAME_MS)) return;
+      const frameMs = this.efficient ? 1000 / 16 : FRAME_MS;
+      if (!force && (document.hidden || now - this.last < frameMs)) return;
       const dt = Math.min(200, now - (this.last || now));
       this.last = now;
       const canvas = this.canvas;
-      const w = Math.max(1, Math.round(canvas.clientWidth * SCALE));
-      const h = Math.max(1, Math.round(canvas.clientHeight * SCALE));
+      const scale = this.efficient ? 0.3 : SCALE;
+      const w = Math.max(1, Math.round(canvas.clientWidth * scale));
+      const h = Math.max(1, Math.round(canvas.clientHeight * scale));
       const resized = canvas.width !== w || canvas.height !== h;
       if (resized) {
         canvas.width = w;

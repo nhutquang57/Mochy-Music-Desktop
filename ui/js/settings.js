@@ -8,6 +8,7 @@
     return {
       audioLab: lab,
       playback: {
+        autoplay: true,
         pauseWhenMuted: false,
         saveLastState: true,
         keepShuffleOn: true,
@@ -16,8 +17,16 @@
         skipTimeoutSec: 6
       },
       nowPlaying: {
+        squarePlayer: false,
+        animatedCovers: true,
+        canvasBestQuality: true,
+        ytVideoBackground: false,
+        canvasBackground: true,
+        lyricsOffsetMs: 0,
         lyricsHighBloom: true,
-        showRomaji: true
+        showRomaji: true,
+        hangulReadings: false,
+        lyricsOrderOverride: false
       },
       behaviour: {
         disableSettingDescriptions: false,
@@ -28,11 +37,14 @@
       discordPromptCompleted: false,
       customisation: {
         coverRoundingPx: 18,
+        scrollBars: false,
         blurEnabled: true,
+        blurQuality: "low",
         elementBlur: true,
         animationEnabled: true,
         animationSpeed: 1.0,
         transitionPreset: "ios",
+        efficientRendering: false,
         fontFamily: "Inter",
         fontWeight: 600,
         letterSpacing: -0.01
@@ -96,83 +108,129 @@
     return settings.prefs;
   }
 
+  const SIDEBAR_GROUPS = [
+    {
+      label: "Playing music",
+      items: [
+        { id: "audio_lab", title: "Sound", icon: "graphicEq", about: "Shape how songs sound and how one leads into the next." },
+        { id: "quality", title: "Quality & downloads", icon: "download", about: "How good songs sound, and which formats Mochy goes for first." },
+        { id: "playback", title: "Playback", icon: "play", about: "What happens when a song ends, stops or won't play." }
+      ]
+    },
+    {
+      label: "Look",
+      items: [
+        { id: "now_playing", title: "Player & lyrics", icon: "lyrics", about: "How the full player looks and how lyrics read." },
+        { id: "customisation", title: "Look & motion", icon: "sparkles", about: "Covers, blur and how things move." },
+        { id: "modules", title: "Modules", icon: "flask", about: "Looks, song sources and small add-ons." }
+      ]
+    },
+    {
+      label: "Your music",
+      items: [
+        { id: "import", title: "Import & sync", icon: "libraryFilled", about: "Bring playlists and likes over from somewhere else." },
+        { id: "local", title: "Files on this computer", icon: "music", about: "Songs you already have, played right from where they are." },
+        { id: "integrations", title: "Connected apps", icon: "link", about: "Show what you play and keep count of it elsewhere." }
+      ]
+    },
+    {
+      label: "App",
+      items: [
+        { id: "behaviour", title: "General", icon: "settings", about: "Language, offline mode and behaviour." },
+        { id: "storage", title: "Storage & backup", icon: "folderFilled", about: "What Mochy keeps on this computer, and a copy to keep safe." },
+        { id: "advanced", title: "Start over", icon: "repeat", about: "Diagnostics and putting things back the way they were." }
+      ]
+    }
+  ];
+
   const CATEGORIES = [
-    { id: "audio_lab", title: "Audio Lab", icon: "eq", sub: "EQ, FX Mixer, Liveprog, Meter" },
-    { id: "playback", title: "Playback", icon: "play", sub: "Queue, loudness, MixIt, skip silence" },
-    { id: "now_playing", title: "Now playing", icon: "lyrics", sub: "Transitions, lyrics glow & romaji" },
-    { id: "behaviour", title: "App behaviour", icon: "tune", sub: "Offline mode, explicit filter" },
-    { id: "customisation", title: "Customisation", icon: "palette", sub: "Rounding, fonts, transitions, glass" },
-    { id: "storage", title: "Storage", icon: "storage", sub: "Usage, downloads, cache, backup", gapBefore: true },
-    { id: "local", title: "Local music", icon: "folder", sub: "Music folders, rescan" },
-    { id: "integrations", title: "Account & Integrations", icon: "puzzle", sub: "YouTube Music, Discord RPC, ListenBrainz" }
+    { id: "profiles", title: "Profiles", icon: "profile", about: "Everyone gets their own library, settings and logins." },
+    ...SIDEBAR_GROUPS.flatMap((g) => g.items)
   ];
 
   const SEARCH_INDEX = [
+    { cat: "profiles", title: "Profiles, name & avatar", kw: "profile account avatar pin add someone switch user" },
     { cat: "audio_lab", sub: "equalizer", title: "Equalizer & AutoEQ", kw: "eq parametric 10 band autoeq preset bass treble preamp" },
     { cat: "audio_lab", sub: "fx", title: "Audio FX Mixer", kw: "reverb 8d spatial rotation speed stereo width balance compressor limiter speed pitch nightcore" },
     { cat: "audio_lab", sub: "liveprog", title: "Liveprog DSP Scripts", kw: "jamesdsp eel2 script tube warmth vinyl haas crystalizer sub bass" },
     { cat: "audio_lab", sub: "meter", title: "Loudness Meter & Spectrum", kw: "lufs vu meter true peak rms spectrum analyzer" },
-    { cat: "audio_lab", sub: "quality", title: "Audio Quality", kw: "bitrate opus aac streaming tier" },
+    { cat: "quality", title: "Streaming quality & Offline downloads", kw: "quality bitrate opus aac high medium low offline download" },
+    { cat: "playback", title: "Autoplay continuous radio", kw: "autoplay continuous next song end playlist radio queue" },
     { cat: "playback", title: "MixIt Custom Transition Editor", kw: "crossfade crossmix dj transition echo reverb backspin tape stop" },
     { cat: "playback", title: "Pause music when muted", kw: "volume zero auto pause" },
     { cat: "playback", title: "Save Player's last state", kw: "persistent queue session restore" },
     { cat: "playback", title: "Keep shuffle on", kw: "persistent shuffle across queues" },
     { cat: "playback", title: "Skip Silence", kw: "trim quiet gaps silence detector" },
     { cat: "playback", title: "Even out songs", kw: "normalize normalise loudness volume level replaygain" },
-    { cat: "now_playing", title: "Lyrics text size, romaji, blur, glow & translation", kw: "blur glow bloom size translate romaji" },
-    { cat: "behaviour", title: "Offline Mode", kw: "offline downloads local tracks" },
-    { cat: "behaviour", title: "Hide explicit songs on Home", kw: "explicit clean filter" },
-    { cat: "customisation", title: "Cover rounding & Typeface (Font Customizer)", kw: "corner radius px typeface font family typography display weight letter spacing tracking" },
-    { cat: "customisation", title: "Animation speed & Transition curves", kw: "spring bezier speed glass blur motion ambient" },
-    { cat: "storage", title: "Storage breakdown & clear cache", kw: "cache clear usage backup json" },
-    { cat: "local", title: "Local music folders & Rescan", kw: "flac mp3 wav shared folders" },
-    { cat: "integrations", title: "YouTube Music Account, Discord RPC & ListenBrainz", kw: "youtube google login sign in discord rpc spotify status scrobble listenbrainz lyrics provider diagnostics" }
+    { cat: "now_playing", title: "Player style (Edge to edge / Square)", kw: "edge square full player style layout cover" },
+    { cat: "now_playing", title: "Moving covers & canvas background", kw: "animated cover canvas video background sharpest apple music tidal" },
+    { cat: "now_playing", title: "Lyrics text size, timing offset, romaji, Hangul, blur & glow", kw: "blur glow bloom size timing earlier later offset translate romaji hangul order provider" },
+    { cat: "customisation", title: "Cover rounding & Typeface", kw: "corner radius px typeface font family typography display weight letter spacing tracking" },
+    { cat: "customisation", title: "Blur, Blur quality, Soft edges & Scroll bars", kw: "blur ultra low high soft edges scroll bars scrollbars ambient hero auto turn" },
+    { cat: "customisation", title: "Animations & Reduce GPU usage", kw: "spring bezier speed motion performance gpu efficient rendering" },
+    { cat: "modules", title: "Module Manager, Store, Sources & Looks", kw: "modules look theme source store add link zip mochypck" },
+    { cat: "import", title: "Import & sync playlists", kw: "import spotify apple music csv youtube music sync liked" },
+    { cat: "local", title: "Files on this computer & Rescan", kw: "local music flac mp3 wav shared folders" },
+    { cat: "integrations", title: "YouTube Music, Discord RPC & ListenBrainz", kw: "youtube google login sign in discord rpc spotify status scrobble listenbrainz" },
+    { cat: "behaviour", title: "Offline Mode & Hide explicit songs", kw: "offline downloads local tracks explicit clean filter descriptions" },
+    { cat: "storage", title: "Storage & backup", kw: "cache clear usage backup export import json" },
+    { cat: "advanced", title: "Diagnostics & Start over", kw: "diagnostics stream source toast about reset default" }
   ];
 
   const UI_ICONS = {
-    search: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round"/></svg>`,
-    eq: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="4" x2="5" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="19" y1="4" x2="19" y2="20"/><circle cx="5" cy="9" r="2.2" fill="currentColor"/><circle cx="12" cy="15" r="2.2" fill="currentColor"/><circle cx="19" cy="8" r="2.2" fill="currentColor"/></svg>`,
-    play: `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.5 5.2c0-1 1.1-1.6 2-1.1l10.2 6.8c.8.5.8 1.7 0 2.2L9.5 19.9c-.9.5-2-.1-2-1.1V5.2z"/></svg>`,
-    lyrics: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>`,
-    tune: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`,
-    palette: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1" fill="currentColor"/><circle cx="14.5" cy="9.5" r="1" fill="currentColor"/><circle cx="9" cy="14" r="1" fill="currentColor"/></svg>`,
-    storage: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/><circle cx="7" cy="7.25" r="1" fill="currentColor"/><circle cx="7" cy="16.75" r="1" fill="currentColor"/></svg>`,
-    devices: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="11" rx="2"/><rect x="14" y="10" width="8" height="11" rx="1.8"/><line x1="6" y1="19" x2="11" y2="19"/></svg>`,
-    folder: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="11" cy="14.5" r="1.8"/><path d="M12.8 14.5V10l2.7-.8"/></svg>`,
-    puzzle: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>`,
-    arrowLeft: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
-    close: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
-    closeThin: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`
+    search: `<svg viewBox="0 0 43 44" width="16" height="16" fill="none"><circle cx="17" cy="17" r="14.5" stroke="currentColor" stroke-width="5"/><line x1="28.5355" y1="30" x2="40" y2="41.4645" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
+    graphicEq: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4,10v4"/><path d="M8,7v10"/><path d="M12,4v16"/><path d="M16,7v10"/><path d="M20,10v4"/></svg>`,
+    download: `<svg viewBox="0 0 960 960" width="18" height="18"><path fill="currentColor" d="M240,800Q207,800 183.5,776.5Q160,753 160,720L160,600L240,600L240,720L720,720L720,600L800,600L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800ZM480,640L280,440L336,382L440,486L440,160L520,160L520,486L624,382L680,440L480,640Z"/></svg>`,
+    play: `<svg viewBox="-1 -2 30 35" width="15" height="17" fill="currentColor"><path d="M25.2291 20.3919c3.6945-2.1078 3.6945-7.676 0-9.7838L7.83413 .683455C4.30091-1.33253.000003 1.35322.000002 5.57537L0 25.4247c0 4.2221 4.30091 6.9078 7.83413 4.8919l17.39497-9.9247z"/></svg>`,
+    lyrics: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="8.5" x2="16" y2="8.5"/><line x1="8" y1="12.5" x2="13" y2="12.5"/></svg>`,
+    sparkles: `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"/></svg>`,
+    flask: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9.5V3"/><path d="M7.5 15h9"/></svg>`,
+    libraryFilled: `<svg viewBox="0 0 57 51" width="18" height="18" fill="currentColor"><line x1="2" y1="10" x2="2" y2="43" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M45 0.5C51.3513 0.5 56.5 5.64873 56.5 12V39C56.5 45.3513 51.3513 50.5 45 50.5H18C11.6487 50.5 6.5 45.3513 6.5 39V12C6.5 5.64873 11.6487 0.5 18 0.5H45ZM33 15C31.8954 15 31 15.8954 31 17V26.208C30.5231 26.0731 30.0201 26 29.5 26H27.5C24.4624 26 22 28.4624 22 31.5C22 34.5376 24.4624 37 27.5 37H29.5C32.5376 37 35 34.5376 35 31.5C35 31.1796 34.9705 30.8659 34.918 30.5605C34.9699 30.3825 35 30.1948 35 30V19H39C40.1046 19 41 18.1046 41 17C41 15.8954 40.1046 15 39 15H33Z"/></svg>`,
+    music: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+    link: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    folderFilled: `<svg viewBox="0 0 48 48" width="18" height="18" fill="currentColor"><path d="M3 13C3 8.58172 6.58172 5 11 5H17.3431C19.4649 5 21.4997 5.84285 23 7.34315L25.6569 10C26.0319 10.3751 26.5406 10.5858 27.0711 10.5858H37C41.4183 10.5858 45 14.1675 45 18.5858V35C45 39.4183 41.4183 43 37 43H11C6.58172 43 3 39.4183 3 35V13Z"/></svg>`,
+    folder: `<svg viewBox="0 0 48 48" width="17" height="17" fill="none"><path d="M5 13C5 9.68629 7.68629 7 11 7H17.3431C18.9344 7 20.4606 7.63214 21.5858 8.75736L24.2426 11.4142C24.9928 12.1644 26.0101 12.5858 27.0711 12.5858H37C40.3137 12.5858 43 15.2721 43 18.5858V35C43 38.3137 40.3137 41 37 41H11C7.68629 41 5 38.3137 5 35V13Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>`,
+    repeat: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    profile: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="8.5" r="3.6"/><path d="M5.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`,
+    plug: `<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path fill="currentColor" d="M16.01,7L16,3.5C16,2.95 15.55,2.5 15,2.5C14.45,2.5 14,2.95 14,3.5V7H10V3.5C10,2.95 9.55,2.5 9,2.5C8.45,2.5 8,2.95 8,3.5V7H7C5.9,7 5,7.9 5,9V12.5C5,15.24 6.95,17.52 9.54,18.02L10,21.5H14L14.46,18.02C17.05,17.52 19,15.24 19,12.5V9C19,7.9 18.1,7 17,7H16.01Z"/></svg>`,
+    chevron: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 6 15.5 12 9.5 18"/></svg>`,
+    check: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+    plus: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+    arrowLeft: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+    close: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
+    closeThin: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`
   };
 
   const ROW_GLYPHS = {
-    volumeOff: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
-    volume: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
-    restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
-    shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+    album: '<path d="M21,12A9,9 0 1,1 3,12A9,9 0 1,1 21,12"/><path d="M14,12a2,2 0 1,1 -4,0a2,2 0 1,1 4,0"/>',
+    expand: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
+    play: '<polygon points="7 5 19 12 7 19 7 5" fill="currentColor" stroke="none"/>',
+    sparkles: '<path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z" fill="currentColor" stroke="none"/>',
+    lyrics: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="8.5" x2="16" y2="8.5"/><line x1="8" y1="12.5" x2="13" y2="12.5"/>',
+    list: '<line x1="5" y1="7" x2="19" y2="7"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/>',
+    home: '<path d="M4 11l8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    radio: '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"/>',
+    volumeOff: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+    restore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+    shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
     skip: '<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>',
-    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
-    wave: '<path d="M2 12h3l3-7 4 14 3-9 2 2h5"/>',
+    timer: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>',
+    wave: '<path d="M4,10v4"/><path d="M8,7v10"/><path d="M12,4v16"/><path d="M16,7v10"/><path d="M20,10v4"/>',
     textSize: '<path d="M4 7V5h10v2M9 5v14M7 19h4M14 13v-2h7v2M17.5 11v8M16 19h3"/>',
-    drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
-    glow: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
     data: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
     explicit: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M14 8h-4v8h4M10 12h3"/>',
     lines: '<path d="M4 6h16M4 12h16M4 18h10"/>',
     corner: '<path d="M4 20V10a6 6 0 0 1 6-6h10"/>',
-    slides: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M19 8v8M22 10v4"/>',
-    palette: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9.5" r="1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="9" cy="14" r="1"/>',
-    glass: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 17 17 7"/>',
-    motion: '<path d="M5 12h9M9 7h11M7 17h8"/>',
     bars: '<path d="M6 18v-6M12 18V6M18 18v-9"/>',
-    laptop: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/>',
-    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>'
   };
 
   const ROW_ICONS = {
     "aq-stream": "bars",
     "aq-hq-toggle": "wave",
+    "pb-autoplay": "radio",
     "pb-pause-mute": "volumeOff",
     "pb-even-out": "volume",
     "pb-save-state": "restore",
@@ -180,18 +238,28 @@
     "pb-skip-silence": "skip",
     "pb-dont-skip": "skip",
     "pb-skip-timeout": "timer",
+    "np-anim-cov": "album",
+    "np-anim-hq": "expand",
+    "np-yt-vid": "play",
+    "np-canvas-bg": "sparkles",
     "np-lyr-size": "textSize",
-    "np-lyr-blur": "drop",
-    "np-lyr-glow": "glow",
-    "bh-datasaver": "data",
+    "np-lyr-offset": "timer",
+    "np-lyr-romaji": "lyrics",
+    "np-lyr-hangul": "lyrics",
+    "np-lyr-blur": "expand",
+    "np-lyr-glow": "sparkles",
+    "np-lyrics-order": "list",
+    "bh-offline": "data",
     "bh-hide-explicit": "explicit",
     "bh-no-desc": "lines",
     "cu-rounding": "corner",
-    "cu-hero-auto": "slides",
-    "cu-anim-bg": "palette",
-    "cu-blur": "glass",
-    "cu-el-blur": "drop",
-    "cu-anim": "motion",
+    "cu-hero-auto": "home",
+    "cu-anim-bg": "sparkles",
+    "cu-scrollbars": "list",
+    "cu-anim": "play",
+    "cu-blur": "expand",
+    "cu-el-blur": "lyrics",
+    "cu-efficient": "sparkles",
     "ex-stream-toast": "bell"
   };
 
@@ -207,6 +275,8 @@
     hideTimer: 0,
     category: "audio_lab",
     audioLabSub: null,
+    modulesView: "hub",
+    moduleLinkDraft: "",
     eqTab: "graph",
     selectedEqNode: 0,
     searchQuery: "",
@@ -332,9 +402,8 @@
           <input type="text" id="ms-search-input" tabindex="0" aria-label="Search settings" placeholder="Search settings" value="${esc(modalState.searchQuery)}" autocomplete="off" spellcheck="false" />
           <button type="button" class="pill-field-clear ${modalState.searchQuery ? "" : "hidden"}" id="ms-search-clear" title="Clear">${UI_ICONS.close}</button>
         </label>
-        <div class="sp-list-body" id="sp-list-body">${listBodyHtml()}</div>
+        <div class="sp-list-body" id="sp-list-body">${listBodyHtml(ctx)}</div>
       </aside>
-      <div class="sp-divider"></div>
       <main class="ms-right-pane" id="ms-right-pane"></main>
       <button type="button" class="sp-close" id="sp-close" title="Close (Esc)" aria-label="Close settings">${UI_ICONS.closeThin}</button>
     `;
@@ -374,7 +443,13 @@
         searchInput.focus();
       };
     }
-    host.querySelector("#sp-close").onclick = closeSettings;
+    const closeBtn = host.querySelector("#sp-close");
+    if (closeBtn) {
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
+        closeSettings();
+      };
+    }
     bindListBody(host, ctx);
   }
 
@@ -422,7 +497,7 @@
 
     ensureSettingsShell(host, ctx);
 
-    const pageKey = `${modalState.category}/${modalState.audioLabSub || ""}`;
+    const pageKey = `${modalState.category}/${modalState.audioLabSub || ""}/${modalState.modulesView || ""}`;
     const prevKey = host._pageKey;
     const keepPage = prevKey === pageKey;
     const pane = host.querySelector("#ms-right-pane");
@@ -432,14 +507,14 @@
     const listBody = host.querySelector("#sp-list-body");
     if (listBody) {
       if (!modalState.searchQuery.trim() && listBody.querySelector("[data-hit-cat]")) {
-        listBody.innerHTML = listBodyHtml();
+        listBody.innerHTML = listBodyHtml(ctx);
         bindListBody(host, ctx);
         const inp = host.querySelector("#ms-search-input");
         const clr = host.querySelector("#ms-search-clear");
         if (inp) inp.value = "";
         if (clr) clr.classList.add("hidden");
       }
-      listBody.querySelectorAll(".sp-bubble[data-ms-cat]").forEach((b) => {
+      listBody.querySelectorAll(".sp-bubble[data-ms-cat], .sp-you-card[data-ms-cat]").forEach((b) => {
         const isSel = b.dataset.msCat === modalState.category;
         const wasSel = b.classList.contains("selected");
         b.classList.toggle("selected", isSel);
@@ -463,16 +538,48 @@
     bindSettingsEvents(host, ctx);
   }
 
-  function listBodyHtml() {
+  function listBodyHtml(ctx) {
     const q = modalState.searchQuery.trim();
     if (!q) {
-      return CATEGORIES.map(
-        (c) => `
-        <button class="sp-bubble ${modalState.category === c.id ? "selected" : ""} ${c.gapBefore ? "gap-before" : ""}" data-ms-cat="${esc(c.id)}">
-          <span class="sp-bubble-icon">${UI_ICONS[c.icon]}</span>
-          <span class="sp-bubble-title">${esc(c.title)}</span>
-        </button>`
+      const settings = ctx?.getSettings?.() || {};
+      const st = ctx?.getState?.() || {};
+      const activeProf = window.MochyFeatures?.getActiveProfile?.();
+      const allProfs = window.MochyFeatures?.getProfiles?.() || [];
+      const name = activeProf?.name || settings.profileName || st.ytAuth?.name || st.userName || "You";
+      const avatar =
+        activeProf?.avatar ||
+        settings.prefs?.integrations?.discordProfile?.avatarDataUrl ||
+        settings.prefs?.integrations?.discordProfile?.avatarUrl ||
+        st.ytAuth?.avatar ||
+        null;
+      const initial = name.trim().slice(0, 1).toUpperCase() || "Y";
+      const note = allProfs.length > 1 ? `${allProfs.length} people listen here` : "Name, picture and profiles";
+
+      const youCard = `
+        <button class="sp-you-card ${modalState.category === "profiles" ? "selected" : ""}" data-ms-cat="profiles">
+          <span class="sp-you-av">${avatar ? `<img src="${esc(avatar)}" alt="" />` : esc(initial)}</span>
+          <span class="sp-you-meta">
+            <strong>${esc(name)}</strong>
+            <span>${esc(note)}</span>
+          </span>
+          <span class="sp-you-chev">${UI_ICONS.chevron}</span>
+        </button>`;
+
+      const groupsHtml = SIDEBAR_GROUPS.map(
+        (g) => `
+        <div class="sp-group-label">${esc(g.label)}</div>
+        ${g.items
+          .map(
+            (c) => `
+          <button class="sp-bubble ${modalState.category === c.id ? "selected" : ""}" data-ms-cat="${esc(c.id)}">
+            <span class="sp-bubble-icon">${UI_ICONS[c.icon] || UI_ICONS.settings}</span>
+            <span class="sp-bubble-title">${esc(c.title)}</span>
+          </button>`
+          )
+          .join("")}`
       ).join("");
+
+      return youCard + groupsHtml;
     }
     const needle = q.toLowerCase();
     const hits = SEARCH_INDEX.filter(
@@ -484,7 +591,7 @@
         const cat = CATEGORIES.find((c) => c.id === h.cat);
         return `
           <button class="sp-bubble hit" data-hit-cat="${esc(h.cat)}" data-hit-sub="${esc(h.sub || "")}">
-            <span class="sp-bubble-icon small">${UI_ICONS.tune}</span>
+            <span class="sp-bubble-icon small">${UI_ICONS[cat?.icon] || UI_ICONS.settings}</span>
             <span class="sp-bubble-text">
               <span class="sp-bubble-title">${esc(h.title)}</span>
               <span class="sp-bubble-page">${esc(cat?.title || h.cat)}</span>
@@ -494,31 +601,50 @@
       .join("");
   }
 
+  function pageHeadHtml(catId, customTitle = null) {
+    const meta = CATEGORIES.find((c) => c.id === catId);
+    const title = customTitle || meta?.title || "Settings";
+    const about = meta?.about || "";
+    return `
+      <div class="ms-pane-head col">
+        <h3 class="ms-pane-title">${esc(title)}</h3>
+        ${about ? `<div class="ms-pane-about">${esc(about)}</div>` : ""}
+      </div>`;
+  }
+
   function renderCategoryHtml(cat, settings, prefs, hideDesc, ctx) {
     switch (cat) {
+      case "profiles":
+        return renderProfilesHtml(settings, ctx);
       case "audio_lab":
         if (modalState.audioLabSub === "equalizer") return renderEqualizerHtml(prefs, hideDesc);
         if (modalState.audioLabSub === "fx") return renderAudioFxMixerHtml(prefs, hideDesc);
         if (modalState.audioLabSub === "liveprog") return renderLiveprogHtml(prefs, hideDesc);
         if (modalState.audioLabSub === "meter") return renderLoudnessMeterHtml();
-        if (modalState.audioLabSub === "quality") return renderAudioQualityHtml(settings, prefs, hideDesc);
+        if (modalState.audioLabSub === "quality") return renderAudioQualityHtml(settings, prefs, hideDesc, ctx, true);
         return renderAudioLabHubHtml(settings, prefs);
+      case "quality":
+        return renderAudioQualityHtml(settings, prefs, hideDesc, ctx, false);
       case "playback":
         return renderPlaybackHtml(settings, prefs, hideDesc);
       case "now_playing":
-        return renderNowPlayingHtml(settings, prefs, hideDesc);
+        return renderNowPlayingHtml(settings, prefs, hideDesc, ctx);
       case "behaviour":
         return renderBehaviourHtml(settings, prefs, hideDesc);
       case "customisation":
-        return renderCustomisationHtml(settings, prefs, hideDesc);
+        return renderCustomisationHtml(settings, prefs, hideDesc, ctx);
       case "modules":
         return renderModulesHtml(ctx);
+      case "import":
+        return renderImportSyncHtml(ctx);
       case "storage":
         return renderStorageHtml(settings, prefs, hideDesc);
       case "local":
         return renderLocalMusicHtml(settings);
       case "integrations":
         return renderIntegrationsHtml(settings, prefs, hideDesc, ctx);
+      case "advanced":
+        return renderAdvancedHtml(settings, prefs, hideDesc);
       default:
         return "";
     }
@@ -887,10 +1013,54 @@
       </div>`;
   }
 
-  function renderAudioQualityHtml(settings, prefs, hideDesc) {
+  function renderProfilesHtml(settings, ctx) {
+    const active = window.MochyFeatures?.getActiveProfile?.();
+    const list = window.MochyFeatures?.getProfiles?.() || [];
+    const st = ctx.getState?.() || {};
+    const displayName = active?.name || settings.profileName || st.ytAuth?.name || st.userName || "You";
+
+    return `
+      ${pageHeadHtml("profiles")}
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">${esc(displayName)}</div>
+            <div class="ms-row-desc">Active profile · Edit your display name, avatar, or view stats</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0;">
+            <button class="ms-action-btn" id="prof-open-page">Your page</button>
+            <button class="ms-action-btn primary" id="prof-add-btn">Add someone</button>
+          </div>
+        </div>
+      </div>
+
+      ${list.length ? `
+        <div class="ms-section-title">Everyone on this computer</div>
+        <div class="ms-card-group">
+          ${list
+            .map((p) => {
+              const isCur = active && p.id === active.id;
+              const init = (p.name || "?").trim().slice(0, 1).toUpperCase();
+              return `
+                <div class="ms-row">
+                  <span class="sp-you-av small">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" />` : esc(init)}</span>
+                  <div class="ms-row-text">
+                    <div class="ms-row-title">${esc(p.name)} ${p.hasPin ? `<span class="ms-pill-tag">PIN</span>` : ""}</div>
+                    <div class="ms-row-desc">${isCur ? "Listening now" : "Separate library, history & settings"}</div>
+                  </div>
+                  ${isCur
+                    ? `<span class="ms-pill-tag" style="color:#34d399;background:rgba(52,211,153,0.14);">Active</span>`
+                    : `<button class="ms-mini-btn" data-prof-switch="${esc(p.id)}" data-prof-pin="${p.hasPin ? "1" : "0"}">Switch</button>`}
+                </div>`;
+            })
+            .join("")}
+        </div>` : ""}`;
+  }
+
+  function renderAudioQualityHtml(settings, prefs, hideDesc, ctx, asSub = false) {
     const q = prefs.audioLab.quality;
     return `
-      ${renderSubHeadHtml("Audio Quality", "audio_lab")}
+      ${asSub ? renderSubHeadHtml("Audio Quality", "audio_lab") : pageHeadHtml("quality")}
       <div class="ms-section-title">Streaming</div>
       <div class="ms-card-group">
         ${selectRowHtml(
@@ -907,15 +1077,26 @@
           hideDesc
         )}
         ${toggleRowHtml("aq-hq-toggle", "Prefer highest bitrate streams", "Always ask InnerTube for top audio stream", settings.highQualityAudio !== false, hideDesc)}
+      </div>
+      <div class="ms-section-title">Offline downloads</div>
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">Manage downloaded songs</div>
+            <div class="ms-row-desc">View and play songs saved for offline listening</div>
+          </div>
+          <button class="ms-action-btn" id="aq-open-downloads">Open Downloads</button>
+        </div>
       </div>`;
   }
 
   function renderPlaybackHtml(settings, prefs, hideDesc) {
     const p = prefs.playback;
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Playback</h3></div>
+      ${pageHeadHtml("playback")}
       <div class="ms-section-title">While you listen</div>
       <div class="ms-card-group">
+        ${toggleRowHtml("pb-autoplay", "Autoplay", "Automatically keep playing similar songs when a song or playlist ends", p.autoplay !== false, hideDesc)}
         ${toggleRowHtml("pb-even-out", "Even out songs", "Plays every song at the same loudness", !!settings.normalizeVolume, hideDesc)}
         ${toggleRowHtml("pb-pause-mute", "Pause music when muted", "Pause automatically when volume hits zero and resume when raised", !!p.pauseWhenMuted, hideDesc)}
         ${toggleRowHtml("pb-save-state", "Save Player's last state", "Restore current track and queue across restarts", p.saveLastState !== false, hideDesc)}
@@ -933,28 +1114,77 @@
       </div>`;
   }
 
-  function renderNowPlayingHtml(settings, prefs, hideDesc) {
+  function renderNowPlayingHtml(settings, prefs, hideDesc, ctx) {
     const np = prefs.nowPlaying;
-    return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Now playing</h3></div>
+    const isSquare = !!np.squarePlayer;
+    const isMoving = np.animatedCovers !== false;
+    const isVideo = !!np.ytVideoBackground;
+    const isRomaji = np.showRomaji !== false;
+    const isOwnOrder = !!np.lyricsOrderOverride;
+    const size = Math.max(0.8, Math.min(1.6, Number(settings.lyricsSize || 1.0)));
+    const offsetSec = Math.max(-5, Math.min(5, Number(np.lyricsOffsetMs || 0) / 1000));
+    const offsetLabel = Math.abs(offsetSec) < 0.005 ? "On time" : `${offsetSec > 0 ? "+" : ""}${offsetSec.toFixed(2)}s`;
+    const providers = ctx?.getProviders?.() || [];
 
-      <div class="ms-section-title">Transitions</div>
-      <div class="ms-card-group">
-        <div class="ms-row">
-          <div class="ms-row-text">
-            <div class="ms-row-title">MixIt Transition Editor</div>
-            <div class="ms-row-desc">Customize dual-deck crossfade curves and DJ effects between tracks</div>
+    const st = ctx?.getState?.() || {};
+    const song = st.currentSong || st.library?.recentSongs?.[0] || st.library?.likedSongs?.[0] || st.quickPicks?.[0];
+    const thumbRaw = song ? ctx?.songThumb?.(song) : "";
+    const thumbUrl = thumbRaw ? ctx.proxyImg(ctx.sizedCover(thumbRaw, 220)) : "";
+
+    const styleCard = (key, label, picked) => `
+      <button type="button" class="np-style-card ${picked ? "picked" : ""}" data-np-style="${key}">
+        <div class="np-style-pic ${key}">
+          <div class="np-pic-left">
+            ${key === "square"
+              ? `<div class="np-pic-sq">${thumbUrl ? `<img src="${esc(thumbUrl)}" alt="" />` : ""}</div>
+                 <div class="np-pic-bar"></div>
+                 <div class="np-pic-bar short"></div>`
+              : `<div class="np-pic-edge">${thumbUrl ? `<img src="${esc(thumbUrl)}" alt="" />` : ""}<div class="np-pic-fade"></div></div>
+                 <div class="np-pic-edge-bar"></div>`}
           </div>
-          <button class="ms-action-btn" id="np-open-mixit">Edit Transitions</button>
+          <div class="np-pic-right">
+            <span class="l1"></span>
+            <span class="l2"></span>
+            <span class="l3"></span>
+            <span class="l4"></span>
+          </div>
         </div>
+        <div class="np-style-foot">
+          <span>${esc(label)}</span>
+          <span class="np-style-check">${picked ? UI_ICONS.check : ""}</span>
+        </div>
+      </button>`;
+
+    return `
+      ${pageHeadHtml("now_playing")}
+
+      <div class="np-style-grid">
+        ${styleCard("edge", "Edge to edge", !isSquare)}
+        ${styleCard("square", "Square", isSquare)}
+      </div>
+
+      <div class="ms-section-title">Cover</div>
+      <div class="ms-card-group">
+        ${toggleRowHtml("np-anim-cov", "Moving covers", "Covers that move, for songs that have one on Apple Music or Tidal.", isMoving, hideDesc)}
+        ${isMoving ? toggleRowHtml("np-anim-hq", "Sharpest moving covers", "Looks best on a big window and uses more data.", np.canvasBestQuality !== false, hideDesc) : ""}
+        ${toggleRowHtml("np-yt-vid", "Music videos as covers", "Plays the song's video in the cover's place when it has one.", isVideo, hideDesc)}
+        ${isMoving || isVideo ? toggleRowHtml("np-canvas-bg", "Show it behind the player too", "The moving cover also fills the background, blurred.", np.canvasBackground !== false, hideDesc) : ""}
       </div>
 
       <div class="ms-section-title">Lyrics</div>
+      <div class="np-lyrics-sample" id="np-lyrics-sample" style="--sample-scale:${size.toFixed(2)};">
+        <div class="np-sample-line dim">This is where the last line was</div>
+        <div class="np-sample-line lit">This is the line being sung</div>
+        <div class="np-sample-line dim">And this one comes next</div>
+      </div>
+
       <div class="ms-card-group">
-        ${sliderRowHtml("np-lyr-size", "Text size", "Scale lyrics font size across right pane & full player", `${Math.round((settings.lyricsSize || 1) * 100)}%`, { min: 0.8, max: 1.6, step: 0.05, value: settings.lyricsSize || 1 }, hideDesc)}
-        ${toggleRowHtml("np-lyr-romaji", "Show romaji & pronunciation", "Display word-aligned romaji and pronunciation under Japanese/CJK lyrics", np.showRomaji !== false, hideDesc)}
-        ${toggleRowHtml("np-lyr-blur", "Distance blur on inactive lines", "Apple Music-style progressive blur away from active line", settings.lyricsBlur !== false, hideDesc)}
-        ${toggleRowHtml("np-lyr-glow", "High quality bloom", "Extra soft bloom glow on held notes", !!np.lyricsHighBloom, hideDesc)}
+        ${sliderRowHtml("np-lyr-size", "Text size", "Scale lyrics font size across right pane & full player", `${Math.round(size * 100)}%`, { min: 0.8, max: 1.6, step: 0.05, value: size }, hideDesc)}
+        ${sliderRowHtml("np-lyr-offset", "Earlier or later", "Shift synced lyrics timing forward or backward globally", offsetLabel, { min: -5, max: 5, step: 0.05, value: offsetSec }, hideDesc)}
+        ${toggleRowHtml("np-lyr-romaji", "Romanise lyrics", "Writes how Korean, Japanese and Chinese lines sound under them.", isRomaji, hideDesc)}
+        ${isRomaji ? toggleRowHtml("np-lyr-hangul", "Readings in Hangul (Japanese, Chinese)", "Writes the sound in Hangul instead of Latin letters.", !!np.hangulReadings, hideDesc) : ""}
+        ${toggleRowHtml("np-lyr-blur", "Blur far away lines", "Lines go softer the further they are from the one being sung.", settings.lyricsBlur !== false, hideDesc)}
+        ${toggleRowHtml("np-lyr-glow", "Glowing lyrics", "Held notes light up. Uses a little more of the GPU.", !!np.lyricsHighBloom, hideDesc)}
         ${selectRowHtml("bh-tr-lang", "Lyrics translation language", "Target language when clicking Translate on synced lyrics", [
           ["vi", "Tiếng Việt (Vietnamese)"],
           ["en", "English"],
@@ -965,13 +1195,56 @@
           ["fr", "Français"],
           ["de", "Deutsch"]
         ], prefs.behaviour?.translateLang || "vi", hideDesc)}
+      </div>
+
+      <div class="ms-section-title">Where lyrics come from</div>
+      <div class="ms-card-group">
+        ${toggleRowHtml("np-lyrics-order", "Use my own order", "Off picks the lyrics with the most to them, like word by word timing.", isOwnOrder, hideDesc)}
+      </div>
+      ${isOwnOrder ? `
+        <div class="ms-row-desc" style="margin:-8px 6px 10px;">Move the one you trust most to the top, and switch off the ones you don't want.</div>
+        <div class="ms-card-group">
+          ${providers
+            .map(
+              (p, idx) => `
+            <div class="provider-order-row">
+              <div>
+                <div class="ms-row-title" style="font-size:13px;">${idx + 1}. ${esc(p.displayName)}</div>
+                ${!hideDesc && p.detail ? `<div class="ms-row-desc">${esc(p.detail)}</div>` : ""}
+              </div>
+              <div class="provider-order-btns" style="align-items:center;">
+                <button data-move-prov="${idx}" data-dir="-1">↑</button>
+                <button data-move-prov="${idx}" data-dir="1">↓</button>
+                <button class="toggle-switch ${p.enabled ? "on" : ""}" data-toggle-prov="${esc(p.id)}" style="transform:scale(0.8);"></button>
+              </div>
+            </div>`
+            )
+            .join("")}
+        </div>` : ""}
+
+      <div class="ms-section-title">More</div>
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">Player Styles Studio</div>
+            <div class="ms-row-desc">Switch between Flagship, Classic, Poster and Karaoke Lyrics Focus</div>
+          </div>
+          <button class="ms-action-btn" id="np-open-studio">Open Studio</button>
+        </div>
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">MixIt Transition Editor</div>
+            <div class="ms-row-desc">Customize dual-deck crossfade curves and DJ effects between tracks</div>
+          </div>
+          <button class="ms-action-btn" id="np-open-mixit">Edit Transitions</button>
+        </div>
       </div>`;
   }
 
   function renderBehaviourHtml(settings, prefs, hideDesc) {
     const b = prefs.behaviour;
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">App behaviour</h3></div>
+      ${pageHeadHtml("behaviour")}
       <div class="ms-section-title">General</div>
       <div class="ms-card-group">
         ${toggleRowHtml("bh-offline", "Offline mode", "Only play local music folders and downloaded offline tracks", !!b.offlineMode, hideDesc)}
@@ -980,10 +1253,17 @@
       </div>`;
   }
 
-  function renderCustomisationHtml(settings, prefs, hideDesc) {
+  function renderCustomisationHtml(settings, prefs, hideDesc, ctx) {
     const c = prefs.customisation;
-    const rad = c.coverRoundingPx ?? 18;
+    const rad = Math.max(0, Math.min(24, Number(c.coverRoundingPx ?? 18)));
     const speed = Number(c.animationSpeed ?? 1.0);
+    const bq = c.blurQuality || "low";
+    const bqNote =
+      bq === "ultraLow"
+        ? "Lightest, for older computers"
+        : bq === "high"
+        ? "Smoothest, uses more of the GPU"
+        : "Balanced look and speed";
     const presets = window.MochyAnim?.TRANSITION_PRESETS || {};
     const fontOpts = [
       ["Inter", "Inter (Mochy Default)"],
@@ -998,38 +1278,78 @@
       ["Consolas", "Consolas (System Mono)"]
     ];
 
+    const mods = window.MochyFeatures?.getActiveModules?.() || [];
+    const activeLook = mods.find((m) => m.kind === "look" && m.enabled);
+    const lookName = activeLook ? activeLook.name : "Mochy";
+
+    // Gather up to 3 covers for live cover rounding strip
+    const st = ctx?.getState?.() || {};
+    const coverPool = [];
+    const seenCov = new Set();
+    const pushCov = (s) => {
+      const th = s ? ctx?.songThumb?.(s) : "";
+      if (th && !seenCov.has(th) && coverPool.length < 3) {
+        seenCov.add(th);
+        coverPool.push(ctx.proxyImg(ctx.sizedCover(th, 180)));
+      }
+    };
+    (st.library?.likedSongs || []).forEach(pushCov);
+    (st.library?.recentSongs || []).forEach(pushCov);
+    (st.quickPicks || []).forEach(pushCov);
+    for (const sec of st.homePage?.sections || []) {
+      for (const it of sec.items || []) {
+        if (it?.data) pushCov(it.data);
+      }
+    }
+
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Customisation</h3></div>
+      ${pageHeadHtml("customisation")}
 
-      <div class="cu-round-showcase">
-        <div class="cu-round-left">
-          <div class="cu-round-kicker">Cover<br/>rounding</div>
-          <div class="cu-round-px" id="cu-round-big">${rad}px</div>
+      <button type="button" class="lk-active-card" id="lk-goto-looks">
+        <div class="lk-active-meta">
+          <strong>${esc(lookName)}</strong>
+          <span>The look all of Mochy wears. Click to try another.</span>
         </div>
-        <div class="cu-round-preview">
-          <div class="cu-round-box" id="cu-round-box" style="border-bottom-left-radius:${Math.round(rad * 1.9)}px;"></div>
-          <div class="cu-round-arc" id="cu-round-arc" style="border-bottom-left-radius:${Math.round(rad * 1.9 + 14)}px;"></div>
-        </div>
+        <span class="lk-active-chev">${UI_ICONS.chevron}</span>
+      </button>
+
+      <div class="ms-section-title">Covers</div>
+      <div class="ms-card-group">
+        ${coverPool.length ? `
+          <div class="lk-covers-strip" id="lk-covers-strip">
+            ${coverPool.map((u) => `<div class="lk-cover-tile" style="border-radius:${rad}px;"><img src="${esc(u)}" alt="" /></div>`).join("")}
+          </div>` : ""}
+        ${sliderRowHtml("cu-rounding", "Cover rounding", "Square (0 px) to rounded (24 px) across covers and cards", `${rad} px`, { min: 0, max: 24, step: 2, value: rad }, hideDesc)}
       </div>
 
+      <div class="ms-section-title">Pages</div>
       <div class="ms-card-group">
-        ${sliderRowHtml("cu-rounding", "Customize corner rounding", "Square (0px) to super-rounded (32px) across covers & cards", `${rad} px`, { min: 0, max: 32, step: 1, value: rad }, hideDesc)}
-        ${toggleRowHtml("cu-hero-auto", "Auto-advance Home hero", "Smoothly cycle hero slides every few seconds", settings.heroAutoTurn !== false, hideDesc)}
+        ${toggleRowHtml("cu-hero-auto", "Turn the Home covers by themselves", "The big cover on Home moves on every few seconds.", settings.heroAutoTurn !== false, hideDesc)}
+        ${toggleRowHtml("cu-anim-bg", "Colours behind pages", "The playing song's colours drift softly in the background.", settings.animatedBackgrounds !== false, hideDesc)}
+        ${toggleRowHtml("cu-scrollbars", "Show scroll bars", "A thin bar down the side of pages that scroll.", !!c.scrollBars, hideDesc)}
       </div>
 
-      <div class="ms-section-title">Animated Font Customizer</div>
+      <div class="ms-section-title">Blur & motion</div>
       <div class="ms-card-group">
-        <div class="cu-font-preview" id="cu-font-preview" style="font-family:'${esc(c.fontFamily || "Inter")}',sans-serif;font-weight:${c.fontWeight || 600};letter-spacing:${c.letterSpacing ?? -0.01}em;">
-          <span>Mochy Music · Aa Bb Cc 1.0.0</span>
-          <em>The quick brown fox jumps smoothly over synced lyrics.</em>
+        ${toggleRowHtml("cu-anim", "Animations", "Pages slide, covers fly and buttons bounce.", c.animationEnabled !== false, hideDesc)}
+        ${toggleRowHtml("cu-blur", "Blur", "Frosted glass under the player bar and menus.", c.blurEnabled !== false, hideDesc)}
+        <div class="ms-row lk-bq-row">
+          <span class="ms-row-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">${ROW_GLYPHS.sparkles}</svg></span>
+          <div class="ms-row-text">
+            <div class="ms-row-title">Blur quality</div>
+            <div class="ms-row-desc" id="cu-bq-note">${esc(bqNote)}</div>
+          </div>
+          <div class="lk-blur-pills">
+            ${[
+              ["ultraLow", "Ultra low"],
+              ["low", "Low"],
+              ["high", "High"]
+            ]
+              .map(([val, lbl]) => `<button type="button" class="ms-chip ${bq === val ? "active" : ""}" data-cu-bq="${val}">${lbl}</button>`)
+              .join("")}
+          </div>
         </div>
-        ${selectRowHtml("cu-font-family", "Typeface", "Font used across titles, player & synced lyrics", fontOpts, c.fontFamily || "Inter", hideDesc, { isFont: true })}
-        ${sliderRowHtml("cu-font-weight", "Display weight", "Adjust crispness of headings", `${c.fontWeight || 600}`, { min: 400, max: 800, step: 100, value: c.fontWeight || 600 }, hideDesc)}
-        ${sliderRowHtml("cu-letter-spacing", "Letter spacing", "Tight editorial tracking or airy spacing", `${Number(c.letterSpacing ?? -0.01).toFixed(2)} em`, { min: -0.04, max: 0.08, step: 0.01, value: c.letterSpacing ?? -0.01 }, hideDesc)}
-      </div>
-
-      <div class="ms-section-title">Glass, Motion & Transitions</div>
-      <div class="ms-card-group">
+        ${toggleRowHtml("cu-el-blur", "Soft edges", "Lyrics and lists melt away at the edges instead of being cut.", c.elementBlur !== false, hideDesc)}
         ${sliderRowHtml("cu-anim-speed", "Animation speed", "Speed up or slow down springs and transitions", `${speed.toFixed(2)}×`, { min: 0.5, max: 2.0, step: 0.1, value: speed }, hideDesc)}
         <div class="ms-row ms-row-col">
           <div class="ms-row-head">
@@ -1041,79 +1361,195 @@
           </div>
           <div class="cu-motion-track"><div class="cu-motion-ball" id="cu-motion-ball"></div></div>
         </div>
-        ${toggleRowHtml("cu-anim-bg", "Animated ambient backdrop", "Moving colour behind the full player", settings.animatedBackgrounds !== false, hideDesc)}
-        ${toggleRowHtml("cu-blur", "Liquid Glass & Frosted Blur", "Frosted glass on the top bar, panes, menus and the hero", c.blurEnabled !== false, hideDesc)}
-        ${toggleRowHtml("cu-el-blur", "Soft blur on lyrics and sections", "Lines away from the sung one and sections as they appear", c.elementBlur !== false, hideDesc)}
-        ${toggleRowHtml("cu-anim", "Animations", "Smooth springs, heart bursts and page slides", c.animationEnabled !== false, hideDesc)}
+      </div>
+
+      <div class="ms-section-title">Performance</div>
+      <div class="ms-card-group">
+        ${toggleRowHtml("cu-efficient", "Reduce GPU usage", "Lighter blurs and calmer motion. Scrolling stays just as smooth.", !!c.efficientRendering, hideDesc)}
+      </div>
+
+      <div class="ms-section-title">Typeface</div>
+      <div class="ms-card-group">
+        <div class="cu-font-preview" id="cu-font-preview" style="font-family:'${esc(c.fontFamily || "Inter")}',sans-serif;font-weight:${c.fontWeight || 600};letter-spacing:${c.letterSpacing ?? -0.01}em;">
+          <span>Mochy Music · Tiếng Việt &amp; Aa Bb Cc</span>
+          <em>Âm nhạc mượt mà cùng lời bài hát đồng bộ từng chữ.</em>
+        </div>
+        ${selectRowHtml("cu-font-family", "Typeface", "Font used across titles, player & synced lyrics", fontOpts, c.fontFamily || "Inter", hideDesc, { isFont: true })}
+        ${sliderRowHtml("cu-font-weight", "Display weight", "Adjust crispness of headings", `${c.fontWeight || 600}`, { min: 400, max: 800, step: 100, value: c.fontWeight || 600 }, hideDesc)}
+        ${sliderRowHtml("cu-letter-spacing", "Letter spacing", "Tight editorial tracking or airy spacing", `${Number(c.letterSpacing ?? -0.01).toFixed(2)} em`, { min: -0.04, max: 0.08, step: 0.01, value: c.letterSpacing ?? -0.01 }, hideDesc)}
       </div>`;
   }
 
   function renderModulesHtml(ctx) {
-    const mods = window.MochyFeatures?.getActiveModules?.() || [];
+    const mods = (window.MochyFeatures?.getActiveModules?.() || []).filter(
+      (m) => m && !m.builtIn && !String(m.id || "").startsWith("builtin-") && !String(m.id || "").toLowerCase().includes("liquid-glass")
+    );
     const lookMods = mods.filter((m) => m.kind === "look");
-    const scriptMods = mods.filter((m) => m.kind !== "look");
+    const sourceMods = mods.filter((m) => m.kind !== "look");
+    const view = modalState.modulesView || "hub";
+
+    if (view === "sources" || view === "looks") {
+      const isLooks = view === "looks";
+      const list = isLooks ? lookMods : sourceMods;
+      return `
+        <div class="ms-pane-head sub">
+          <div class="ms-sub-left">
+            <button class="ms-back-pill" id="mod-back-hub">${UI_ICONS.arrowLeft}<span>Module Manager</span></button>
+            <h3 class="ms-pane-title">${isLooks ? "Looks" : "Sources"}</h3>
+          </div>
+          <div class="ms-sub-actions">
+            <button class="ms-mini-btn" id="mod-install-btn">+ Choose a file</button>
+          </div>
+        </div>
+        ${list.length
+          ? `<div class="mod-grid">
+              ${list
+                .map(
+                  (m) => `
+                <div class="mod-card ${m.enabled ? "on" : ""}">
+                  ${m.previewColors?.length ? `<div class="mod-swatches">${m.previewColors.map((col) => `<i style="background:${esc(col)}"></i>`).join("")}</div>` : ""}
+                  <div class="mod-info">
+                    <strong>${esc(m.name)} <em>v${esc(m.version || "1.0")}</em></strong>
+                    <span>${esc(m.description || "")}</span>
+                    ${m.author ? `<div class="mod-author">by ${esc(m.author)}</div>` : ""}
+                  </div>
+                  <div class="mod-ctrl">
+                    <button class="toggle-switch ${m.enabled ? "on" : ""}" data-mod-toggle="${esc(m.id)}" data-mod-on="${m.enabled ? "1" : "0"}"></button>
+                    <button class="ms-mini-btn danger" data-mod-rm="${esc(m.id)}">Remove</button>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>`
+          : `<div class="ms-card-group">
+              <div class="ms-row">
+                <div class="ms-row-text">
+                  <div class="ms-row-title">No ${isLooks ? "look" : "source"} modules installed</div>
+                  <div class="ms-row-desc">Install a .zip or .json module file from your computer to customize Mochy.</div>
+                </div>
+                <button class="ms-action-btn" id="mod-install-empty">Choose a file</button>
+              </div>
+            </div>`}`;
+    }
+
+    if (view === "store") {
+      return `
+        <div class="ms-pane-head sub">
+          <div class="ms-sub-left">
+            <button class="ms-back-pill" id="mod-back-hub">${UI_ICONS.arrowLeft}<span>Module Manager</span></button>
+            <h3 class="ms-pane-title">Module store</h3>
+          </div>
+        </div>
+        <div class="ms-card-group">
+          <div class="ms-row">
+            <div class="ms-row-text">
+              <div class="ms-row-title">Community Looks &amp; Sources</div>
+              <div class="ms-row-desc">Download Mochy .mochypck / .zip / .json modules and load them below. All code modules are scanned before enabling.</div>
+            </div>
+            <button class="ms-action-btn primary" id="mod-install-btn">Choose a file</button>
+          </div>
+        </div>`;
+    }
+
     return `
-      <div class="ms-pane-head">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <h3 class="ms-pane-title">Modules</h3>
-          <span class="mod-beta-pill">BETA</span>
-        </div>
-      </div>
+      ${pageHeadHtml("modules", "Module Manager")}
 
-      <div class="mod-mascot-banner">
-        <img src="mochy-mascot.webp" alt="Mochy" />
-        <div>
-          <strong>Look, Glass & Script Modules</strong>
-          <p>Install .zip or .json Mochy modules. Code modules show a security scan warning before enabling.</p>
+      <button type="button" class="mod-store-card" id="mod-open-store">
+        <img class="mod-store-pic" src="modules-box.webp" alt="" />
+        <div class="mod-store-meta">
+          <strong>Module store</strong>
+          <span>Sources and looks other people made</span>
         </div>
-      </div>
-
-      <div class="ms-section-title">Look & Glass Modules</div>
-      <div class="mod-grid">
-        ${lookMods.map((m) => `
-          <div class="mod-card ${m.enabled ? "on" : ""}">
-            <div class="mod-swatches">
-              ${(m.previewColors || ["#fff"]).map((c) => `<i style="background:${esc(c)}"></i>`).join("")}
-            </div>
-            <div class="mod-info">
-              <strong>${esc(m.name)} <em>v${esc(m.version)}</em></strong>
-              <span>${esc(m.description)}</span>
-              <div class="mod-author">by ${esc(m.author)}</div>
-            </div>
-            <div class="mod-ctrl">
-              <button class="toggle-switch ${m.enabled ? "on" : ""}" data-mod-toggle="${esc(m.id)}" data-mod-on="${m.enabled ? "1" : "0"}"></button>
-              ${!m.builtIn ? `<button class="ms-mini-btn danger" data-mod-rm="${esc(m.id)}">✕</button>` : ""}
-            </div>
-          </div>`).join("")}
-      </div>
-
-      <button class="mod-add-dropzone" id="mod-install-btn">
-        <span class="mod-plus">+</span>
-        <div>
-          <strong>Install Module (.zip / .json)</strong>
-          <span>Import a Mochy look theme or DSP script package with automatic security check</span>
-        </div>
+        <span class="mod-store-chev">${UI_ICONS.chevron}</span>
       </button>
 
-      ${scriptMods.length ? `
-        <div class="ms-section-title">JS & Source Modules</div>
-        <div class="ms-card-group">
-          ${scriptMods.map((m) => `
-            <div class="ms-row">
-              <div class="ms-row-text">
-                <div class="ms-row-title">${esc(m.name)} <em style="opacity:0.5;font-size:11px;">v${esc(m.version)}</em></div>
-                <div class="ms-row-desc">${esc(m.description)}</div>
+      <div class="mod-shelves-row">
+        <button type="button" class="mod-shelf-tile" data-mod-shelf="sources">
+          <span class="mod-shelf-ico">${UI_ICONS.plug}</span>
+          <span class="mod-shelf-meta">
+            <strong>Sources</strong>
+            <span>${sourceMods.length} ${sourceMods.length === 1 ? "module" : "modules"}</span>
+          </span>
+        </button>
+        <button type="button" class="mod-shelf-tile" data-mod-shelf="looks">
+          <span class="mod-shelf-ico gold">${UI_ICONS.sparkles}</span>
+          <span class="mod-shelf-meta">
+            <strong>Looks</strong>
+            <span>${lookMods.length} ${lookMods.length === 1 ? "module" : "modules"}</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="mod-adder-card">
+        <div class="mod-adder-title">Add modules</div>
+        <div class="mod-adder-row">
+          <label class="mod-link-field">
+            <span class="mod-link-ico">${UI_ICONS.link}</span>
+            <input type="text" id="mod-link-input" placeholder="Paste a module link" value="${esc(modalState.moduleLinkDraft || "")}" autocomplete="off" spellcheck="false" />
+          </label>
+          <button type="button" class="ms-action-btn primary ${modalState.moduleLinkDraft?.trim() ? "" : "hidden"}" id="mod-add-link-btn">Add</button>
+          <button type="button" class="ms-action-btn mod-pick-btn" id="mod-install-btn">${UI_ICONS.folder}<span>Choose a file</span></button>
+        </div>
+        <div class="mod-adder-foot">
+          <span>Links, .mochypck packs and .zip files all work.</span>
+        </div>
+      </div>
+
+      ${mods.length ? `
+        <div class="ms-section-title" style="margin-top:16px;">Installed (${mods.length})</div>
+        <div class="mod-grid">
+          ${mods
+            .map(
+              (m) => `
+            <div class="mod-card ${m.enabled ? "on" : ""}">
+              <div class="mod-info">
+                <strong>${esc(m.name)} <em>v${esc(m.version || "1.0")}</em></strong>
+                <span>${esc(m.description || "")}</span>
               </div>
-              <button class="toggle-switch ${m.enabled ? "on" : ""}" data-mod-toggle="${esc(m.id)}" data-mod-on="${m.enabled ? "1" : "0"}"></button>
-              <button class="ms-mini-btn danger" data-mod-rm="${esc(m.id)}">Remove</button>
-            </div>`).join("")}
+              <div class="mod-ctrl">
+                <button class="toggle-switch ${m.enabled ? "on" : ""}" data-mod-toggle="${esc(m.id)}" data-mod-on="${m.enabled ? "1" : "0"}"></button>
+                <button class="ms-mini-btn danger" data-mod-rm="${esc(m.id)}">Remove</button>
+              </div>
+            </div>`
+            )
+            .join("")}
         </div>` : ""}`;
+  }
+
+  function renderImportSyncHtml(ctx) {
+    const ytAuth = ctx.getYtAuth?.() || { signedIn: false };
+    return `
+      ${pageHeadHtml("import")}
+      <div class="ms-section-title">Bring playlists over</div>
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">Import from Spotify, Apple Music, CSV or text</div>
+            <div class="ms-row-desc">Paste a track list or playlist URL and match every track automatically</div>
+          </div>
+          <button class="ms-action-btn primary" id="imp-open-importer">Open Importer</button>
+        </div>
+      </div>
+      <div class="ms-section-title">YouTube Music sync</div>
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">${ytAuth.signedIn ? esc(ytAuth.name || "Signed in") : "Not signed in"}</div>
+            <div class="ms-row-desc">${ytAuth.signedIn ? "Sync your YouTube Music Liked Songs into Mochy" : "Sign in to sync your YouTube Music library"}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            ${ytAuth.signedIn
+              ? `<button class="ms-action-btn primary" id="int-yt-sync">Sync Liked</button>`
+              : `<button class="ms-action-btn primary" id="int-yt-signin">Sign In</button>`}
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderStorageHtml(settings, prefs, hideDesc) {
     const st = modalState.storageStats;
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Storage</h3></div>
+      ${pageHeadHtml("storage")}
       <div class="ms-card-group">
         <div class="ms-stat-grid">
           <div class="ms-stat-box"><span>Library DB</span><strong>${st ? formatBytes(st.libraryBytes) : "…"}</strong></div>
@@ -1126,11 +1562,11 @@
       <div class="ms-section-title">Cleanup</div>
       <div class="ms-card-group">
         <div class="ms-btn-row">
-          <button class="ms-action-btn" id="st-clear-cache-btn">Clear stream, lyrics & cover cache</button>
+          <button class="ms-action-btn" id="st-clear-cache-btn">Clear stream, lyrics &amp; cover cache</button>
         </div>
       </div>
 
-      <div class="ms-section-title">Transfer & Backup</div>
+      <div class="ms-section-title">Transfer &amp; Backup</div>
       <div class="ms-card-group">
         <div class="ms-btn-row">
           <button class="ms-action-btn" id="st-export-btn">Export user data (.json)</button>
@@ -1143,7 +1579,7 @@
     const folders = settings.sharedFolders || [];
 
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Local music</h3></div>
+      ${pageHeadHtml("local")}
       <div class="ms-section-title">Local Music Folders</div>
       <div class="ms-card-group">
         <div class="ms-btn-row" style="margin-bottom:8px;">
@@ -1167,13 +1603,11 @@
   }
 
   function renderIntegrationsHtml(settings, prefs, hideDesc, ctx) {
-    const ex = prefs.experimental;
     const integ = prefs.integrations || {};
-    const providers = ctx.getProviders() || [];
     const ytAuth = ctx.getYtAuth?.() || { signedIn: false };
 
     return `
-      <div class="ms-pane-head"><h3 class="ms-pane-title">Account & Integrations</h3></div>
+      ${pageHeadHtml("integrations")}
 
       <div class="ms-section-title">YouTube Music Account</div>
       <div class="ms-card-group">
@@ -1226,37 +1660,31 @@
           <input class="ms-input" id="int-lb-token" type="password" placeholder="Paste ListenBrainz User Token" value="${esc(integ.listenBrainzToken || "")}" />
           <button class="ms-mini-btn" id="int-lb-verify">Verify</button>
         </div>
-      </div>
+      </div>`;
+  }
 
-      <div class="ms-section-title">Lyrics Provider Priority</div>
-      <div class="ms-card-group">
-        ${providers
-          .map(
-            (p, idx) => `
-          <div class="provider-order-row">
-            <div>
-              <div class="ms-row-title" style="font-size:12.5px;">${idx + 1}. ${esc(p.displayName)}</div>
-              ${!hideDesc && p.detail ? `<div class="ms-row-desc">${esc(p.detail)}</div>` : ""}
-            </div>
-            <div class="provider-order-btns" style="align-items:center;">
-              <button data-move-prov="${idx}" data-dir="-1">↑</button>
-              <button data-move-prov="${idx}" data-dir="1">↓</button>
-              <button class="toggle-switch ${p.enabled ? "on" : ""}" data-toggle-prov="${esc(p.id)}" style="transform:scale(0.8);"></button>
-            </div>
-          </div>`
-          )
-          .join("")}
-      </div>
-
+  function renderAdvancedHtml(settings, prefs, hideDesc) {
+    const ex = prefs.experimental || {};
+    return `
+      ${pageHeadHtml("advanced")}
       <div class="ms-section-title">Diagnostics</div>
       <div class="ms-card-group">
         ${toggleRowHtml("ex-stream-toast", "Show where songs play from", "Display stream codec & source toast on track start", !!ex.showStreamSourceToast, hideDesc)}
         <div class="ms-btn-row" style="margin-top:6px;">
           <button class="ms-action-btn" id="ex-diag-btn">Inspect Playback Diagnostics</button>
-          <button class="ms-action-btn" id="ex-about-btn">About & Credits (GPL-3.0)</button>
-          <button class="ms-action-btn danger" id="ex-reset-prefs-btn">Reset all Settings to Default</button>
+          <button class="ms-action-btn" id="ex-about-btn">About &amp; Credits (GPL-3.0)</button>
         </div>
         ${modalState.diagnosticsInfo ? `<pre class="ms-diag-box">${esc(modalState.diagnosticsInfo)}</pre>` : ""}
+      </div>
+      <div class="ms-section-title">Reset</div>
+      <div class="ms-card-group">
+        <div class="ms-row">
+          <div class="ms-row-text">
+            <div class="ms-row-title">Reset all settings to default</div>
+            <div class="ms-row-desc">Keeps your library, likes and playlists intact</div>
+          </div>
+          <button class="ms-action-btn danger" id="ex-reset-prefs-btn">Reset settings</button>
+        </div>
       </div>`;
   }
 
@@ -1299,6 +1727,14 @@
       await ctx.saveSettings(true);
       rerender();
     };
+
+    const closeBtn = layer.querySelector("#sp-close");
+    if (closeBtn) {
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
+        closeSettings();
+      };
+    }
 
     layer.querySelectorAll("[data-alab-sub]").forEach((btn) => {
       btn.onclick = () => {
@@ -2026,22 +2462,94 @@
       modalState.meterRafId = requestAnimationFrame(loopMeter);
     }
 
+    bindToggle("pb-autoplay", () => getPb().autoplay !== false, (v) => (getPb().autoplay = v));
     bindToggle("pb-even-out", () => !!getS().normalizeVolume, (v) => (getS().normalizeVolume = v));
     bindToggle("pb-pause-mute", () => !!getPb().pauseWhenMuted, (v) => (getPb().pauseWhenMuted = v));
     bindToggle("pb-save-state", () => getPb().saveLastState !== false, (v) => (getPb().saveLastState = v));
     bindToggle("pb-keep-shuffle", () => getPb().keepShuffleOn !== false, (v) => (getPb().keepShuffleOn = v));
     bindToggle("pb-skip-silence", () => !!getPb().skipSilence, (v) => (getPb().skipSilence = v));
-    bindToggle("pb-dont-skip", () => !!getPb().dontSkipOnFailure, (v) => (getPb().dontSkipOnFailure = v));
+    bindToggle("pb-dont-skip", () => !!getPb().dontSkipOnFailure, (v) => (getPb().dontSkipOnFailure = v), true);
     bindSlider("pb-skip-timeout", (v) => `${Math.round(v)} s`, (v) => (getPb().skipTimeoutSec = Math.round(v)));
 
+    document.getElementById("aq-open-downloads")?.addEventListener("click", () => {
+      closeSettings();
+      ctx.pushRoute?.({ type: "downloads" });
+    });
+    document.getElementById("imp-open-importer")?.addEventListener("click", () => {
+      closeSettings();
+      window.MochyFeatures?.openImporterModal?.(ctx);
+    });
+    document.getElementById("prof-open-page")?.addEventListener("click", () => {
+      closeSettings();
+      ctx.pushRoute?.({ type: "profile" });
+    });
+    document.getElementById("prof-add-btn")?.addEventListener("click", () => {
+      closeSettings();
+      window.MochyFeatures?.openProfileEditorModal?.(ctx, null);
+    });
+    layer.querySelectorAll("[data-prof-switch]").forEach((btn) => {
+      btn.onclick = async () => {
+        const pid = btn.dataset.profSwitch;
+        const needsPin = btn.dataset.profPin === "1";
+        let pin = null;
+        if (needsPin) {
+          pin = window.prompt("Enter profile PIN:");
+          if (pin === null) return;
+        }
+        try {
+          const [snap, newSettings, profiles] = await ctx.invoke("profile_switch", { id: pid, pin });
+          if (profiles) window.MochyFeatures?.setProfiles?.(profiles);
+          ctx.onProfileSwitched?.(snap, newSettings);
+          rerender();
+        } catch (err) {
+          ctx.showError?.(String(err));
+        }
+      };
+    });
+
+    layer.querySelectorAll("[data-np-style]").forEach((btn) => {
+      btn.onclick = async () => {
+        const key = btn.dataset.npStyle;
+        getNp().squarePlayer = key === "square";
+        const ps = getP().playerStyle || (getP().playerStyle = { active: "flagship", posterVisualizer: true, showFormatBadge: true });
+        ps.active = "flagship";
+        ps.style = "flagship";
+        ctx.applyAllEffects();
+        await saveAndRerender();
+      };
+    });
+    bindToggle("np-anim-cov", () => getNp().animatedCovers !== false, (v) => (getNp().animatedCovers = v), true);
+    bindToggle("np-anim-hq", () => getNp().canvasBestQuality !== false, (v) => (getNp().canvasBestQuality = v));
+    bindToggle("np-yt-vid", () => !!getNp().ytVideoBackground, (v) => (getNp().ytVideoBackground = v), true);
+    bindToggle("np-canvas-bg", () => getNp().canvasBackground !== false, (v) => (getNp().canvasBackground = v));
+
+    document.getElementById("np-open-studio")?.addEventListener("click", () => {
+      closeSettings();
+      window.MochyPlayerStyles?.openStudio?.(ctx);
+    });
     document.getElementById("np-open-mixit")?.addEventListener("click", () => {
       closeSettings();
       window.MochyFeatures?.openMixItModal(ctx);
     });
-    bindSlider("np-lyr-size", (v) => `${Math.round(v * 100)}%`, (v) => (getS().lyricsSize = v));
-    bindToggle("np-lyr-romaji", () => getNp().showRomaji !== false, (v) => (getNp().showRomaji = v));
+    bindSlider(
+      "np-lyr-size",
+      (v) => `${Math.round(v * 100)}%`,
+      (v) => (getS().lyricsSize = v),
+      (v) => {
+        const sample = document.getElementById("np-lyrics-sample");
+        if (sample) sample.style.setProperty("--sample-scale", Number(v).toFixed(2));
+      }
+    );
+    bindSlider(
+      "np-lyr-offset",
+      (v) => (Math.abs(v) < 0.005 ? "On time" : `${v > 0 ? "+" : ""}${v.toFixed(2)}s`),
+      (v) => (getNp().lyricsOffsetMs = Math.round(v * 1000))
+    );
+    bindToggle("np-lyr-romaji", () => getNp().showRomaji !== false, (v) => (getNp().showRomaji = v), true);
+    bindToggle("np-lyr-hangul", () => !!getNp().hangulReadings, (v) => (getNp().hangulReadings = v));
     bindToggle("np-lyr-blur", () => getS().lyricsBlur !== false, (v) => (getS().lyricsBlur = v));
     bindToggle("np-lyr-glow", () => !!getNp().lyricsHighBloom, (v) => { getNp().lyricsHighBloom = v; getS().lyricsGlow = v; });
+    bindToggle("np-lyrics-order", () => !!getNp().lyricsOrderOverride, (v) => (getNp().lyricsOrderOverride = v), true);
     bindSelect("bh-tr-lang", (v) => (getBh().translateLang = v));
 
     bindToggle("bh-offline", () => !!getBh().offlineMode, (v) => {
@@ -2054,14 +2562,17 @@
       ctx.onHomeRefresh();
     });
 
+    document.getElementById("lk-goto-looks")?.addEventListener("click", () => {
+      modalState.category = "modules";
+      modalState.modulesView = "looks";
+      renderSettingsPage(ctx, { animateSwitch: true, switchDir: 1 });
+    });
+
     bindSlider("cu-rounding", (v) => `${Math.round(v)} px`, (v) => (getCu().coverRoundingPx = Math.round(v)), (v) => {
       const r = Math.round(v);
-      const big = document.getElementById("cu-round-big");
-      const box = document.getElementById("cu-round-box");
-      const arc = document.getElementById("cu-round-arc");
-      if (big) big.textContent = `${r}px`;
-      if (box) box.style.borderBottomLeftRadius = `${Math.round(r * 1.9)}px`;
-      if (arc) arc.style.borderBottomLeftRadius = `${Math.round(r * 1.9 + 14)}px`;
+      document.querySelectorAll("#lk-covers-strip .lk-cover-tile").forEach((t) => {
+        t.style.borderRadius = `${r}px`;
+      });
     });
     bindSelect("cu-font-family", (v) => (getCu().fontFamily = v));
     bindSlider("cu-font-weight", (v) => `${Math.round(v)}`, (v) => (getCu().fontWeight = Math.round(v)), (v) => {
@@ -2073,6 +2584,13 @@
       if (prev) prev.style.letterSpacing = `${v}em`;
     });
     bindSlider("cu-anim-speed", (v) => `${v.toFixed(2)}×`, (v) => (getCu().animationSpeed = v));
+    layer.querySelectorAll("[data-cu-bq]").forEach((btn) => {
+      btn.onclick = async () => {
+        getCu().blurQuality = btn.dataset.cuBq;
+        ctx.applyAllEffects();
+        await saveAndRerender();
+      };
+    });
     layer.querySelectorAll("[data-cu-curve]").forEach((btn) => {
       btn.onclick = async () => {
         getCu().transitionPreset = btn.dataset.cuCurve;
@@ -2095,9 +2613,46 @@
       ctx.onHeroAutoChange();
     });
     bindToggle("cu-anim-bg", () => getS().animatedBackgrounds !== false, (v) => (getS().animatedBackgrounds = v));
+    bindToggle("cu-scrollbars", () => !!getCu().scrollBars, (v) => (getCu().scrollBars = v));
     bindToggle("cu-blur", () => getCu().blurEnabled !== false, (v) => (getCu().blurEnabled = v));
     bindToggle("cu-el-blur", () => getCu().elementBlur !== false, (v) => (getCu().elementBlur = v));
     bindToggle("cu-anim", () => getCu().animationEnabled !== false, (v) => (getCu().animationEnabled = v));
+    bindToggle("cu-efficient", () => !!getCu().efficientRendering, (v) => (getCu().efficientRendering = v));
+
+    document.getElementById("mod-back-hub")?.addEventListener("click", () => {
+      modalState.modulesView = "hub";
+      renderSettingsPage(ctx, { animateSwitch: true, switchDir: -1 });
+    });
+    document.getElementById("mod-open-store")?.addEventListener("click", () => {
+      modalState.modulesView = "store";
+      renderSettingsPage(ctx, { animateSwitch: true, switchDir: 0 });
+    });
+    layer.querySelectorAll("[data-mod-shelf]").forEach((btn) => {
+      btn.onclick = () => {
+        modalState.modulesView = btn.dataset.modShelf;
+        renderSettingsPage(ctx, { animateSwitch: true, switchDir: 0 });
+      };
+    });
+    const modLinkInp = document.getElementById("mod-link-input");
+    const modAddBtn = document.getElementById("mod-add-link-btn");
+    if (modLinkInp) {
+      modLinkInp.oninput = () => {
+        modalState.moduleLinkDraft = modLinkInp.value;
+        modAddBtn?.classList.toggle("hidden", !modLinkInp.value.trim());
+      };
+      modLinkInp.onkeydown = (e) => {
+        if (e.key === "Enter" && modLinkInp.value.trim()) modAddBtn?.click();
+      };
+    }
+    if (modAddBtn) {
+      modAddBtn.onclick = () => {
+        const url = (modalState.moduleLinkDraft || "").trim();
+        if (!url) return;
+        ctx.showToast?.("Download the .zip / .json pack from that link and pick it via 'Choose a file'.");
+        modalState.moduleLinkDraft = "";
+        rerender();
+      };
+    }
 
     layer.querySelectorAll("[data-mod-toggle]").forEach((btn) => {
       btn.onclick = async () => {
@@ -2119,7 +2674,7 @@
         }
       };
     });
-    document.getElementById("mod-install-btn")?.addEventListener("click", async () => {
+    const handlePickModuleFile = async () => {
       try {
         const scan = await ctx.invoke("module_pick_and_scan");
         if (!scan) return;
@@ -2139,7 +2694,9 @@
         window.MochyFeatures?.applyActiveModules(mods);
         rerender();
       } catch (err) { ctx.showError(err); }
-    });
+    };
+    document.getElementById("mod-install-btn")?.addEventListener("click", handlePickModuleFile);
+    document.getElementById("mod-install-empty")?.addEventListener("click", handlePickModuleFile);
 
     document.getElementById("int-yt-signin")?.addEventListener("click", () => {
       ctx.invoke("yt_auth_open_login").catch((err) => ctx.showError(String(err)));
@@ -2321,7 +2878,7 @@
   function refreshListBody(host, ctx) {
     const body = document.getElementById("sp-list-body");
     if (!body) return;
-    body.innerHTML = listBodyHtml();
+    body.innerHTML = listBodyHtml(ctx);
     bindListBody(host, ctx);
     requestAnimationFrame(() => syncActiveCategoryPill(host, false));
   }
@@ -2336,6 +2893,7 @@
         const dir = isHit ? 0 : nextIdx >= prevIdx ? 1 : -1;
         modalState.category = nextCat;
         modalState.audioLabSub = isHit ? btn.dataset.hitSub || null : null;
+        modalState.modulesView = "hub";
         if (isHit) modalState.searchQuery = "";
         if (modalState.category === "storage") loadStorageStats(ctx);
         renderSettingsPage(ctx, { animateSwitch: true, switchDir: dir });
@@ -2414,6 +2972,7 @@
       if (initialCat) {
         modalState.category = initialCat;
         modalState.audioLabSub = initialSub;
+        modalState.modulesView = "hub";
       }
       if (modalState.category === "storage") loadStorageStats(ctx);
       renderSettingsPage(ctx);

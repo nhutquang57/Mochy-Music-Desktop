@@ -45,6 +45,15 @@ pub struct ModuleRegistry {
     modules: RwLock<Vec<MochyModule>>,
 }
 
+fn is_legacy_builtin(m: &MochyModule) -> bool {
+    m.built_in
+        || m.id.starts_with("builtin-")
+        || matches!(
+            m.id.as_str(),
+            "liquid-glass" | "oled-obsidian" | "sakura-mist" | "cyber-indigo"
+        )
+}
+
 impl ModuleRegistry {
     pub fn new(data_dir: &PathBuf) -> Arc<Self> {
         let dir = data_dir.join("modules");
@@ -55,12 +64,15 @@ impl ModuleRegistry {
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
 
-        let mut list = Self::builtin_modules();
-        for s in saved {
-            if let Some(existing) = list.iter_mut().find(|m| m.id == s.id) {
-                existing.enabled = s.enabled;
-            } else if !s.built_in {
-                list.push(s);
+        let original_len = saved.len();
+        let list: Vec<MochyModule> = saved
+            .into_iter()
+            .filter(|m| !is_legacy_builtin(m))
+            .collect();
+
+        if list.len() != original_len {
+            if let Ok(json) = serde_json::to_string_pretty(&list) {
+                let _ = fs::write(&store_path, json);
             }
         }
 
@@ -68,294 +80,6 @@ impl ModuleRegistry {
             store_path,
             modules: RwLock::new(list),
         })
-    }
-
-    fn builtin_modules() -> Vec<MochyModule> {
-        vec![
-            MochyModule {
-                id: "builtin-liquid-glass".into(),
-                name: "Liquid Glass".into(),
-                author: "Mochy Team".into(),
-                version: "26.0".into(),
-                description: "iPhone iOS 26-inspired optical Liquid Glass: luminous high-clarity translucency, prismatic Fresnel specular rims, capsule pills, and pointer-reactive light sheen.".into(),
-                kind: "look".into(),
-                built_in: true,
-                enabled: true,
-                css: Some(
-                    r#"
-/* iPhone / iOS 26 Liquid Glass — luminous translucent capsules & Fresnel rims */
-.app-root.mod-liquid-glass .top-player-pill,
-.app-root.mod-liquid-glass .glass-pill,
-.app-root.mod-liquid-glass .fp-flagship-tools,
-.app-root.mod-liquid-glass .fp-corner-disc,
-.app-root.mod-liquid-glass .fp-style-chip,
-.app-root.mod-liquid-glass .lyrics-switch-btn,
-.app-root.mod-liquid-glass .corner-toggle-btn,
-.app-root.mod-liquid-glass .back-button,
-.app-root.mod-liquid-glass .win-linux-controls {
-  background:
-    radial-gradient(220px circle at var(--lg-x, 26%) var(--lg-y, 12%), rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 44%, transparent 72%),
-    linear-gradient(158deg, rgba(255, 255, 255, 0.20) 0%, rgba(235, 244, 255, 0.07) 44%, rgba(255, 255, 255, 0.13) 100%),
-    rgba(28, 30, 38, 0.30) !important;
-  backdrop-filter: blur(26px) saturate(215%) contrast(1.06) brightness(1.10) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(215%) contrast(1.06) brightness(1.10) !important;
-  border: 1px solid rgba(255, 255, 255, 0.26) !important;
-  box-shadow:
-    inset 0 1.25px 0.5px rgba(255, 255, 255, 0.62),
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
-    inset 1px 0 0 rgba(204, 232, 255, 0.24),
-    inset -1px 0 0 rgba(226, 210, 255, 0.18),
-    0 14px 36px rgba(0, 0, 0, 0.42),
-    0 2px 8px rgba(0, 0, 0, 0.22) !important;
-}
-
-.app-root.mod-liquid-glass .top-player-pill {
-  border-radius: 999px !important;
-  overflow: hidden;
-}
-.app-root.mod-liquid-glass .win-linux-controls {
-  border-radius: 999px !important;
-  padding: 2px 4px !important;
-  height: 34px !important;
-}
-.app-root.mod-liquid-glass .win-linux-controls button {
-  width: 30px !important;
-  height: 28px !important;
-  border-radius: 999px !important;
-}
-.app-root.mod-liquid-glass .top-player-pill .top-seek-bar {
-  left: 20px !important;
-  right: 20px !important;
-  bottom: 2px !important;
-  border-radius: 999px !important;
-}
-.app-root.mod-liquid-glass .fp-flagship-tools,
-.app-root.mod-liquid-glass .fp-corner-disc,
-.app-root.mod-liquid-glass .fp-style-chip,
-.app-root.mod-liquid-glass .lyrics-switch-btn,
-.app-root.mod-liquid-glass .corner-toggle-btn {
-  position: relative;
-}
-.app-root.mod-liquid-glass .fp-corner-vol-pill:hover,
-.app-root.mod-liquid-glass .fp-corner-vol-pill:focus-within {
-  background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)),
-    rgba(24, 26, 34, 0.34) !important;
-  backdrop-filter: blur(26px) saturate(215%) brightness(1.08) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(215%) brightness(1.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 12px 30px rgba(0, 0, 0, 0.40) !important;
-}
-
-/* Prismatic convex Fresnel catchlight rim on glass surfaces */
-.app-root.mod-liquid-glass .top-player-pill::before,
-.app-root.mod-liquid-glass .glass-pill::before,
-.app-root.mod-liquid-glass .sidebar::before,
-.app-root.mod-liquid-glass .popover-card::before,
-.app-root.mod-liquid-glass .context-menu::before,
-.app-root.mod-liquid-glass .settings-card::before,
-.app-root.mod-liquid-glass .mochy-dialog::before,
-.app-root.mod-liquid-glass .studio-modal::before,
-.app-root.mod-liquid-glass .fp-corner-disc::before,
-.app-root.mod-liquid-glass .fp-flagship-tools::before,
-.app-root.mod-liquid-glass .fp-style-chip::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1.25px;
-  background: linear-gradient(
-    138deg,
-    rgba(255, 255, 255, 0.80) 0%,
-    rgba(202, 232, 255, 0.38) 22%,
-    rgba(255, 255, 255, 0.06) 50%,
-    rgba(222, 206, 255, 0.28) 78%,
-    rgba(255, 255, 255, 0.54) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 4;
-}
-
-/* Frosted optical panels & squircle sheets (high readability + rich refraction) */
-.app-root.mod-liquid-glass .sidebar,
-.app-root.mod-liquid-glass .right-pane,
-.app-root.mod-liquid-glass .popover-card,
-.app-root.mod-liquid-glass .context-menu,
-.app-root.mod-liquid-glass .settings-card,
-.app-root.mod-liquid-glass .mochy-dialog,
-.app-root.mod-liquid-glass .studio-modal {
-  background:
-    radial-gradient(360px circle at var(--lg-x, 18%) var(--lg-y, 8%), rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 48%, transparent 74%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(232, 242, 255, 0.04) 45%, rgba(255, 255, 255, 0.08) 100%),
-    rgba(18, 20, 28, 0.56) !important;
-  backdrop-filter: blur(34px) saturate(210%) contrast(1.05) brightness(1.06) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(210%) contrast(1.05) brightness(1.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.20) !important;
-  box-shadow:
-    inset 0 1.25px 0.5px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.10),
-    0 24px 64px rgba(0, 0, 0, 0.56) !important;
-}
-.app-root.mod-liquid-glass .sidebar {
-  border-radius: 26px !important;
-}
-.app-root.mod-liquid-glass .popover-card,
-.app-root.mod-liquid-glass .context-menu {
-  border-radius: 22px !important;
-}
-.app-root.mod-liquid-glass .settings-card {
-  border-radius: 40px !important;
-}
-
-/* Inner glass cards, active pills & iOS 26 glass toggle switches */
-.app-root.mod-liquid-glass .ms-card-group,
-.app-root.mod-liquid-glass .alab-card {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.035)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.24) !important;
-}
-.app-root.mod-liquid-glass .sp-active-pill,
-.app-root.mod-liquid-glass .nav-item.active,
-.app-root.mod-liquid-glass .ms-chip.active,
-.app-root.mod-liquid-glass .cat-pill.active {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.11)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.30) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(0, 0, 0, 0.26) !important;
-}
-.app-root.mod-liquid-glass .toggle-switch {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.22) !important;
-}
-.app-root.mod-liquid-glass .toggle-switch.on {
-  background: linear-gradient(180deg, rgba(64, 218, 108, 0.88), rgba(40, 186, 84, 0.86)) !important;
-  border-color: rgba(182, 255, 202, 0.58) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 16px rgba(52, 199, 89, 0.34) !important;
-}
-
-/* Refractive tactile hover shimmer */
-.app-root.mod-liquid-glass .glass-pill:hover,
-.app-root.mod-liquid-glass .fp-corner-disc:hover,
-.app-root.mod-liquid-glass .fp-style-chip:hover,
-.app-root.mod-liquid-glass .lyrics-switch-btn:hover,
-.app-root.mod-liquid-glass .corner-toggle-btn:hover,
-.app-root.mod-liquid-glass .back-button:hover {
-  backdrop-filter: blur(28px) saturate(235%) contrast(1.08) brightness(1.16) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(235%) contrast(1.08) brightness(1.16) !important;
-  border-color: rgba(255, 255, 255, 0.42) !important;
-}
-
-/* Graceful fallback when blur is disabled in settings */
-.app-root.mod-liquid-glass.no-blur .top-player-pill,
-.app-root.mod-liquid-glass.no-blur .glass-pill,
-.app-root.mod-liquid-glass.no-blur .sidebar,
-.app-root.mod-liquid-glass.no-blur .right-pane,
-.app-root.mod-liquid-glass.no-blur .popover-card,
-.app-root.mod-liquid-glass.no-blur .context-menu,
-.app-root.mod-liquid-glass.no-blur .settings-card {
-  background: rgba(22, 24, 30, 0.94) !important;
-}
-"#
-                    .into(),
-                ),
-                css_vars: HashMap::new(),
-                script: None,
-                has_code: false,
-                permissions: vec!["Look / CSS only (zero network)".into()],
-                preview_colors: vec!["#e0f2fe".into(), "#ddd6fe".into(), "#38bdf8".into()],
-            },
-            MochyModule {
-                id: "builtin-oled-obsidian".into(),
-                name: "OLED Obsidian".into(),
-                author: "Mochy Team".into(),
-                version: "8.5.1".into(),
-                description: "Pure #000000 ink-black surfaces with crisp hairline borders for high-contrast displays.".into(),
-                kind: "look".into(),
-                built_in: true,
-                enabled: false,
-                css: Some(
-                    r#"
-.app-root.mod-oled-obsidian,
-.app-root.mod-oled-obsidian .sidebar,
-.app-root.mod-oled-obsidian .right-pane,
-.app-root.mod-oled-obsidian .main-area {
-  background: #000000 !important;
-}
-.app-root.mod-oled-obsidian .ms-card-group,
-.app-root.mod-oled-obsidian .alab-card {
-  background: #0a0a0c !important;
-  border-color: rgba(255,255,255,0.11) !important;
-}
-"#
-                    .into(),
-                ),
-                css_vars: HashMap::new(),
-                script: None,
-                has_code: false,
-                permissions: vec!["Look / CSS only (zero network)".into()],
-                preview_colors: vec!["#000000".into(), "#18181b".into(), "#ffffff".into()],
-            },
-            MochyModule {
-                id: "builtin-sakura-mist".into(),
-                name: "Sakura Mist".into(),
-                author: "Mochy Community".into(),
-                version: "1.2.0".into(),
-                description: "Soft cherry-blossom rose accents, rosy glow highlights, and velvety plum surfaces.".into(),
-                kind: "look".into(),
-                built_in: true,
-                enabled: false,
-                css: Some(
-                    r#"
-.app-root.mod-sakura-mist {
-  --accent: #ff8fab !important;
-  --accent-soft: rgba(255, 143, 171, 0.22) !important;
-}
-.app-root.mod-sakura-mist .sidebar,
-.app-root.mod-sakura-mist .right-pane {
-  background: linear-gradient(180deg, rgba(36,16,28,0.88), rgba(14,8,14,0.96)) !important;
-}
-"#
-                    .into(),
-                ),
-                css_vars: HashMap::new(),
-                script: None,
-                has_code: false,
-                permissions: vec!["Look / CSS only (zero network)".into()],
-                preview_colors: vec!["#ff8fab".into(), "#fb6f92".into(), "#2b1220".into()],
-            },
-            MochyModule {
-                id: "builtin-cyber-indigo".into(),
-                name: "Cyber Indigo".into(),
-                author: "Mochy Community".into(),
-                version: "1.0.4".into(),
-                description: "Electric cyan-indigo audio glow with crisp neon active indicators.".into(),
-                kind: "look".into(),
-                built_in: true,
-                enabled: false,
-                css: Some(
-                    r#"
-.app-root.mod-cyber-indigo {
-  --accent: #38bdf8 !important;
-  --accent-soft: rgba(56, 189, 248, 0.22) !important;
-}
-.app-root.mod-cyber-indigo .slider-fill,
-.app-root.mod-cyber-indigo .toggle-switch.on {
-  background: linear-gradient(90deg, #38bdf8, #818cf8) !important;
-}
-"#
-                    .into(),
-                ),
-                css_vars: HashMap::new(),
-                script: None,
-                has_code: false,
-                permissions: vec!["Look / CSS only (zero network)".into()],
-                preview_colors: vec!["#38bdf8".into(), "#818cf8".into(), "#0f172a".into()],
-            },
-        ]
     }
 
     fn save(&self, list: &[MochyModule]) {
@@ -380,9 +104,6 @@ impl ModuleRegistry {
     pub async fn remove(&self, id: &str) -> Result<Vec<MochyModule>, String> {
         let mut list = self.modules.write().await;
         if let Some(pos) = list.iter().position(|m| m.id == id) {
-            if list[pos].built_in {
-                return Err("Built-in modules can be disabled but not removed".into());
-            }
             list.remove(pos);
             self.save(&list);
         }
@@ -398,7 +119,8 @@ impl ModuleRegistry {
 
         let (manifest_str, css_extra, script_extra) = if ext == "zip" {
             let file = fs::File::open(path).map_err(|e| e.to_string())?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("Invalid zip module: {}", e))?;
+            let mut archive =
+                zip::ZipArchive::new(file).map_err(|e| format!("Invalid zip module: {}", e))?;
             let mut manifest = String::new();
             let mut css = None;
             let mut script = None;
@@ -426,15 +148,22 @@ impl ModuleRegistry {
             (raw, None, None)
         };
 
-        let val: serde_json::Value = serde_json::from_str(&manifest_str).map_err(|e| format!("Invalid manifest JSON: {}", e))?;
+        let val: serde_json::Value = serde_json::from_str(&manifest_str)
+            .map_err(|e| format!("Invalid manifest JSON: {}", e))?;
         let id = val["id"]
             .as_str()
             .map(str::to_string)
             .unwrap_or_else(|| format!("mod-{}", &uuid::Uuid::new_v4().to_string()[..8]));
-        let name = val["name"].as_str().unwrap_or("Custom Module").to_string();
+        let name = val["name"]
+            .as_str()
+            .unwrap_or("Custom Module")
+            .to_string();
         let author = val["author"].as_str().unwrap_or("Unknown").to_string();
         let version = val["version"].as_str().unwrap_or("1.0.0").to_string();
-        let description = val["description"].as_str().unwrap_or("User installed Mochy module").to_string();
+        let description = val["description"]
+            .as_str()
+            .unwrap_or("User installed Mochy module")
+            .to_string();
         let css = css_extra.or_else(|| val["css"].as_str().map(str::to_string));
         let script = script_extra.or_else(|| val["script"].as_str().map(str::to_string));
         let has_code = script.is_some();
@@ -451,14 +180,25 @@ impl ModuleRegistry {
         if let Some(ref sc) = script {
             permissions.push("Executes custom JavaScript / DSP script".into());
             let lower = sc.to_lowercase();
-            if lower.contains("fetch(") || lower.contains("xmlhttprequest") || lower.contains("websocket") {
-                warnings.push("Contains network requests (fetch/WebSocket). Only install from trusted authors.".into());
+            if lower.contains("fetch(")
+                || lower.contains("xmlhttprequest")
+                || lower.contains("websocket")
+            {
+                warnings.push(
+                    "Contains network requests (fetch/WebSocket). Only install from trusted authors."
+                        .into(),
+                );
             }
             if lower.contains("localstorage") || lower.contains("__tauri__") {
-                warnings.push("References local storage or runtime APIs. Verify source before enabling.".into());
+                warnings.push(
+                    "References local storage or runtime APIs. Verify source before enabling."
+                        .into(),
+                );
             }
             if lower.contains("eval(") || lower.contains("new function") {
-                warnings.push("Uses dynamic code evaluation (eval / Function). High security risk.".into());
+                warnings.push(
+                    "Uses dynamic code evaluation (eval / Function). High security risk.".into(),
+                );
             }
         } else {
             permissions.push("Look-only module (no script execution)".into());
@@ -507,5 +247,41 @@ impl ModuleRegistry {
         }
         self.save(&list);
         list.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn default_registry_has_no_leftover_builtin_modules() {
+        let dir = std::env::temp_dir().join(format!("mochy-mod-test-{}", uuid::Uuid::new_v4()));
+        let reg = ModuleRegistry::new(&dir);
+        assert!(reg.list().await.is_empty());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn legacy_liquid_glass_is_purged_on_load() {
+        let dir = std::env::temp_dir().join(format!("mochy-mod-purge-{}", uuid::Uuid::new_v4()));
+        let mod_dir = dir.join("modules");
+        let _ = fs::create_dir_all(&mod_dir);
+        let legacy = serde_json::json!([
+            {
+                "id": "builtin-liquid-glass",
+                "name": "Liquid Glass",
+                "author": "Mochy Team",
+                "version": "26.0",
+                "description": "legacy",
+                "kind": "look",
+                "builtIn": true,
+                "enabled": true
+            }
+        ]);
+        let _ = fs::write(mod_dir.join("registry.json"), legacy.to_string());
+        let reg = ModuleRegistry::new(&dir);
+        assert!(reg.list().await.is_empty());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

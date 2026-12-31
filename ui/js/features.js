@@ -106,62 +106,10 @@
     } catch (_) {}
   }
 
-  const LIQUID_GLASS_SELECTOR = [
-    ".top-player-pill",
-    ".glass-pill",
-    ".sidebar",
-    ".right-pane",
-    ".popover-card",
-    ".context-menu",
-    ".settings-card",
-    ".mochy-dialog",
-    ".studio-modal",
-    ".fp-flagship-tools",
-    ".fp-corner-disc",
-    ".fp-style-chip",
-    ".lyrics-switch-btn",
-    ".corner-toggle-btn",
-    ".back-button",
-    ".win-linux-controls"
-  ].join(", ");
-
-  let lgTrackingActive = false;
-  let lgRafPending = false;
-  let lgLastX = 0;
-  let lgLastY = 0;
-  let lgLastTarget = null;
-
-  function onLiquidGlassMove(ev) {
-    lgLastX = ev.clientX;
-    lgLastY = ev.clientY;
-    lgLastTarget = ev.target;
-    if (lgRafPending) return;
-    lgRafPending = true;
-    requestAnimationFrame(() => {
-      lgRafPending = false;
-      const el = lgLastTarget?.closest?.(LIQUID_GLASS_SELECTOR);
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const px = Math.max(0, Math.min(100, ((lgLastX - rect.left) / rect.width) * 100));
-      const py = Math.max(0, Math.min(100, ((lgLastY - rect.top) / rect.height) * 100));
-      el.style.setProperty("--lg-x", `${px.toFixed(1)}%`);
-      el.style.setProperty("--lg-y", `${py.toFixed(1)}%`);
-    });
-  }
-
-  function setLiquidGlassTracking(enabled) {
-    if (enabled && !lgTrackingActive) {
-      document.addEventListener("pointermove", onLiquidGlassMove, { passive: true });
-      lgTrackingActive = true;
-    } else if (!enabled && lgTrackingActive) {
-      document.removeEventListener("pointermove", onLiquidGlassMove);
-      lgTrackingActive = false;
-    }
-  }
-
   function applyActiveModules(mods) {
-    activeModules = mods || [];
+    activeModules = (mods || []).filter(
+      (m) => m && !m.builtIn && !String(m.id || "").startsWith("builtin-") && m.id !== "liquid-glass"
+    );
     const root = document.getElementById("app");
     let styleEl = document.getElementById("mochy-modules-css");
     if (!styleEl) {
@@ -175,18 +123,14 @@
       }
     }
     let css = "";
-    let hasLiquidGlass = false;
     for (const m of activeModules) {
       if (!m.enabled) continue;
-      if (root) {
-        const slug = m.id.replace(/^builtin-/, "");
-        root.classList.add(`mod-${slug}`);
-        if (slug === "liquid-glass") hasLiquidGlass = true;
+      if (root && m.id) {
+        root.classList.add(`mod-${m.id}`);
       }
       if (m.css) css += `\n${m.css}\n`;
     }
     styleEl.textContent = css;
-    setLiquidGlassTracking(hasLiquidGlass);
   }
 
   async function renderProfileRoute(container, ctx) {
@@ -1147,7 +1091,7 @@
 
           <div class="ms-section-title">Or Paste Track List (One "Artist - Song" per line)</div>
           <input class="ms-input" id="imp-text-name" placeholder="New playlist name" value="Imported Mix" style="margin-bottom:8px;" />
-          <textarea class="ms-textarea" id="imp-text" rows="4" placeholder="The Weeknd - Blinding Lights&#10;Daft Punk - Instant Crush&#10;Sia - Unstoppable"></textarea>
+          <textarea class="ms-textarea" id="imp-text" rows="4" placeholder="Sơn Tùng M-TP - Nơi Này Có Anh&#10;Hoàng Thùy Linh - See Tình&#10;HIEUTHUHAI - Ngủ Một Mình"></textarea>
           <button type="button" class="ms-action-btn" id="imp-text-go" style="margin-top:8px;">Match & Create Playlist</button>
 
           <div id="imp-status" class="imp-status"></div>
@@ -1705,7 +1649,9 @@
     applyActiveModules,
     getActiveModules: () => activeModules,
     getProfiles: () => profilesCache,
+    setProfiles: (list) => { profilesCache = list || []; },
     getActiveProfile,
+    openProfileEditorModal,
     linkDiscordAccount,
     openDiscordLinkPrompt,
     isDownloaded: (id) => !!id && downloadedIds.has(id),
