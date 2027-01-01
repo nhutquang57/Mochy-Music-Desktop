@@ -4158,14 +4158,14 @@ html, body {
 
 /* Square Look (player_square.rs) */
 .fp-sq-left {
-  width: 54.5%;
+  width: 45%;
   height: 100%;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 28px 24px;
+  padding: 28px clamp(36px, 5.8vw, 112px) 28px 24px;
 }
 .fp-sq-stage {
   width: min(32.7vw, 50vh);
@@ -4249,8 +4249,19 @@ html, body {
 .full-player-body.style-square .fp-mochy-right {
   flex: 1;
   max-width: none !important;
-  padding: 0 clamp(58px, 5vw, 88px) 0 12px;
+  padding: 0 clamp(64px, 7.5vw, 148px) 0 12px;
   min-width: 0;
+}
+@media (max-width: 860px) {
+  .full-player-body.style-square .fp-sq-left {
+    width: 100%;
+    height: auto;
+    align-items: center;
+    padding: 28px 24px 8px;
+  }
+  .full-player-body.style-square .fp-mochy-right {
+    padding: 0 24px 24px;
+  }
 }
 .full-player[data-player-style="edge"] .synced-lyrics-scroll,
 .full-player[data-player-style="flagship"] .synced-lyrics-scroll {

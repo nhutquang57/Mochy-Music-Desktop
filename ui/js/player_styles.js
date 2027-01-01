@@ -508,7 +508,7 @@
       if (card && card.width > 0) {
         return x > card.left - 40 && x < card.right + 40 && y > card.top + card.height * 0.7;
       }
-      return x < w * 0.545 && y > h * 0.55;
+      return x < w * 0.45 && y > h * 0.55;
     }
     return x < w * 0.485 && y > h * 0.62;
   }
